@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+original=$HOME
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export HOME=$tmp OMARCHY_PATH=/usr/share/omarchy
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+mkdir -p "$tmp"/.config/{hypr,omarchy}
+cp "$OMARCHY_PATH"/config/hypr/*.lua "$tmp/.config/hypr/"
+cp "$OMARCHY_PATH/config/omarchy/shell.json" "$tmp/.config/omarchy/"
+args=()
+if [[ $1 == custom ]]; then
+  cp "$original"/.config/hypr/*.lua "$tmp/.config/hypr/"
+  cp "$original/.config/omarchy/shell.json" "$tmp/.config/omarchy/"
+  # Start the temporary copy without a standalone shift installed on the host.
+  if [[ -f "$original/.local/state/omarchy-desk/pixel-shift.json" ]]; then
+    python3 - <<'PYTHON'
+import runpy
+desk = runpy.run_path("desk")
+config = desk["HOME"] / desk["LUA"]
+config.write_text(config.read_text().replace(desk["SHIFT_BLOCK"], "", 1))
+PYTHON
+    rm -f -- "$tmp/.config/hypr/desk-oled.lua"
+  fi
+  args=(--replace-widget "$2")
+fi
+cp -r "$tmp/.config" "$tmp/baseline"
+./desk pixel-shift on
+./desk pixel-shift status
+./desk pixel-shift off
+cmp "$tmp/baseline/hypr/hyprland.lua" "$tmp/.config/hypr/hyprland.lua"
+./desk install "${args[@]}"
+./desk doctor
+cp "$tmp/baseline/hypr/hyprland.lua" "$tmp/.config/hypr/"
+cp "$tmp/baseline/omarchy/shell.json" "$tmp/.config/omarchy/"
+rm -f -- "$tmp/.config/omarchy/plugins/desk.taskbar/Safe.js"
+"$tmp/.config/omarchy/hooks/post-update.d/85-omarchy-desk"
+./desk doctor
+./desk pixel-shift on
+./desk uninstall
+./desk pixel-shift status
+./desk pixel-shift off
+[[ ! -e "$tmp/.config/omarchy/plugins/desk.taskbar/manifest.json" ]]
+[[ ! -e "$tmp/.config/omarchy/hooks/post-update.d/85-omarchy-desk" ]]
+[[ ! -e "$tmp/.config/hypr/desk/after.lua" ]]
+diff -ru "$tmp/baseline" "$tmp/.config" --exclude=desk --exclude=plugins --exclude=hooks
+[[ ! -e "$tmp/.local/state/omarchy/workspace-layouts/default.lua" ]]
+echo "Installation, update recovery and removal OK"

@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Check exact, unfiltered sampling and black borders without a Wayland session."""
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import tempfile
+
+os.chdir(Path(__file__).resolve().parents[1])
+desk = runpy.run_path("desk")
+with tempfile.TemporaryDirectory() as tmp:
+    binary = Path(tmp) / "shift"
+    subprocess.run([os.environ.get("CXX", "g++"), "-std=c++20", "-Wall", "-Wextra", "-Werror",
+                    "tests/shift.cpp", "-o", binary, "-lEGL", "-lGLESv2"], check=True)
+    env = dict(os.environ, EGL_PLATFORM="surfaceless", LIBGL_ALWAYS_SOFTWARE="1")
+    files = desk["shift_files"]()
+    for i, (x, y) in enumerate(desk["OFFSETS"]):
+        frag = Path(tmp) / f"{i}.frag"
+        frag.write_bytes(files[desk["SHIFT_DIR"] / frag.name])
+        subprocess.run([binary, frag, str(x), str(y)], env=env, check=True)

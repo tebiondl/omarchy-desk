@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+address=${1:-$(hyprctl -j activewindow | jq -er .address)}
+[[ $address =~ ^0x[0-9a-fA-F]+$ ]] || exit 1
+# Never strand a minimized window if the user removed the widget and dock.
+jq -e '(.dock.visibility != "off") or any(.bar.layout.left[]?; .id == "desk.taskbar")' \
+  "$HOME/.config/omarchy/shell.json" >/dev/null || exit 1
+info=$(hyprctl -j clients | jq -e --arg a "$address" 'first(.[] | select(.address==$a))')
+ws=$(jq -er '.workspace.id' <<<"$info")
+[[ $ws =~ ^[1-9][0-9]*$ ]] || exit 1
+# Preserve the workspace marker understood by the Omarchy layout switcher.
+while read -r tag; do
+  [[ $tag =~ ^omarchy-minimized-from-[0-9]+$ ]] || continue
+  hyprctl dispatch "hl.dsp.window.tag({window='address:$address',tag='-$tag'})" >/dev/null
+done < <(jq -r '.tags[]?' <<<"$info")
+hyprctl dispatch "hl.dsp.window.tag({window='address:$address',tag='+omarchy-minimized-from-$ws'})" >/dev/null
+hyprctl dispatch "hl.dsp.window.move({window='address:$address',workspace='special:minimized',follow=false})" >/dev/null

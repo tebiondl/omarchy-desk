@@ -1,0 +1,63 @@
+import QtTest
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.Commons
+import "Desk"
+
+ShellRoot {
+  id: demo
+  property bool hover: ToplevelManager.toplevels.values.length > 0
+  TestEvent { id: pointerEvents }
+  Timer {
+    interval: 450
+    running: demo.hover
+    onTriggered: pointerEvents.mouseMove(tasks, 114, 20, 1, 0, 0)
+  }
+  QtObject {
+    id: host
+    property int barSize: 40
+    property bool vertical: false
+    property bool sessionLocked: false
+    property string position: "bottom"
+    property var activePopout: null
+    function requestPopout(tile) { activePopout = tile; console.log("CARD_OPEN") }
+    function releasePopout(tile) { activePopout = null }
+    function hideTooltip(tile) {}
+    function showTooltip(tile, label) {}
+  }
+  Translations { id: labels; directory: Qt.resolvedUrl("Desk/i18n") }
+  PanelWindow {
+    anchors { left: true; right: true; top: true; bottom: true }
+    WlrLayershell.layer: WlrLayer.Background
+    exclusionMode: ExclusionMode.Ignore
+    Rectangle {
+      anchors.fill: parent
+      gradient: Gradient {
+        orientation: Gradient.Horizontal
+        GradientStop { position: 0.0; color: "#283858" }
+        GradientStop { position: 1.0; color: "#151e32" }
+      }
+    }
+  }
+  Desktop {
+    output: Quickshell.screens[0]
+    strings: labels
+    originX: 70; originY: 94
+    menuOpen: !demo.hover
+    zone: demo.hover ? null : [450, 0, 450, 436]
+  }
+  PanelWindow {
+    anchors { left: true; right: true; bottom: true }
+    implicitHeight: 44
+    color: "#101824"
+    Tasks {
+      id: tasks
+      x: 16
+      bar: host
+      settings: ({desktopMenu: false})
+      windows: ToplevelManager.toplevels.values.map(t => ({wayland: t, workspace: {id: 1}}))
+      anchors.verticalCenter: parent.verticalCenter
+    }
+  }
+}

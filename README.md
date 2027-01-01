@@ -1,0 +1,107 @@
+# Omarchy Desk
+
+A floating desktop for Omarchy with a bottom taskbar, snap guides and familiar window shortcuts.
+
+[Español](docs/README.es.md) · [Test guide](docs/testing.md) · [MIT](LICENSE)
+
+![Desk taskbar, context menu and right-half guide in a virtual test session](docs/desktop.png)
+
+*The test fixture displays the menu and the snap guide together. In normal use, right-click for the menu or drag a window for the guide.*
+
+**0.1.0 preview.** Built locally on ARM64 with Omarchy 4.6.3, Hyprland 0.57.2 and Quickshell 0.3.2. The native module runs in the compositor process. Test in a disposable session first. Dragging, live Hyprland capture and multi-monitor behavior still need an end-to-end pass.
+
+## Optional global OLED pixel shift
+
+You can use this feature on its own with Python 3, Omarchy's Lua configuration, Hyprland 0.57.2 and OpenGL ES 3.2. It is off by default. From the checkout, run `./desk pixel-shift on` to install or update it, `./desk pixel-shift status` to check the files and the current shader, or `./desk pixel-shift off` to remove it. These commands work independently of the desktop installer. To remove both, turn off the shift and run `./desk uninstall`.
+
+Every four minutes the desktop, panels and cursor move together on all outputs. Nine positions cover a 3×3 grid over 36 minutes. Each axis stays within one physical pixel of the center. A shift trims the outermost row or column on one side and leaves black on the other. The shader samples whole pixels. The cursor moves with the picture, although touchscreen coordinates and the physical edges of the screen stay fixed. Desk keeps the bar dimming and pauses its separate movement while the global import is present.
+
+The [Hyprland screen shader](https://wiki.hypr.land/0.57.0/configuring/core/config-options/) runs at the end of composition. Desk leaves a preconfigured shader alone and stops cycling if another shader takes over. It disables direct scanout, composites the cursor and redraws an entire output when it changes to avoid stale pixels. This can increase power use, particularly during video playback or games. Compare battery life and responsiveness on your hardware. A small shift can spread fine details across pixels but offers little protection inside large solid areas. Keep idle display power-off enabled.
+
+The command adds a marked import to `~/.config/hypr/hyprland.lua`, installs `~/.config/hypr/desk-oled.lua` and nine shaders under `~/.local/share/omarchy-desk/pixel-shift/`, and saves a receipt and original config in `~/.local/state/omarchy-desk/pixel-shift.json`. If an Omarchy reset removes the import, run `./desk pixel-shift on` again. The status command reports the live setting only when Hyprland IPC is available.
+
+## What changes
+
+- The default workspace layout becomes floating. Explicit per-workspace layouts take priority. Windows use click-to-focus, wider resize targets and magnetic edges.
+- The bar moves to the bottom. Desk replaces the left workspace widget by default and hides the dock. Files, your default browser and the terminal stay pinned. Each open window gets its own button. Scroll when space runs out.
+- Click a button to focus, minimize or restore. Middle-click closes the window. Hover for a live preview and a close button. Minimized windows and unavailable captures show the icon instead. Restoring from the bar brings the window to the current workspace.
+- Right-click empty wallpaper for folders, files, a terminal, theme, wallpaper, display or the Omarchy menu. Double-click to choose a wallpaper. The menu follows the shell language in English and Spanish.
+- Opening a second window leaves the previous one maximized. Desk tracks displaced maximized windows and remembers the main window's last size, relative position and maximized state by app class. Modal dialogs, picture-in-picture and independently floated windows are excluded from memory.
+- Drag an ordinary floating window to a side for half, a corner for a quarter or the top for maximize. The highlighted zone excludes space reserved for panels. Drop a snapped window away from the edges to restore its previous size. Manual resizing clears the previous snap on the next placement.
+
+| Shortcut | Floating workspace |
+| --- | --- |
+| Super + ← / → | Snap left or right |
+| Super + ↑ | Maximize |
+| Super + ↓ | Restore a maximized window or minimize a normal one |
+| Super + ↑ / ↓ after a half snap | Choose the upper or lower quarter |
+| Super + ↑ / ↓ from a quarter | Restore the previous free size |
+| Super + E / R | File manager / application launcher |
+| Alt + F4 | Close the focused window |
+
+Tiled workspaces keep directional focus. Fullscreen video keeps its own fullscreen state. To adjust these defaults, see [Options](#options).
+
+## Install from a local checkout
+
+Use a regular desktop account with the standard Omarchy Lua configuration and XDG directories. You need Python 3.10+, Bash, jq, pkg-config, GCC with C++23, Hyprland headers matching your installation, Lua with luac and the Omarchy shell tools. Desktop actions use xdg-open and optionally xdg-user-dir. The installer never fetches code or invokes sudo.
+
+~~~sh
+./desk plan
+./desk install
+./desk doctor
+~~~
+
+Save your work first. The shell can observe config writes immediately. Sign out and back in to load all components together. The installer never restarts your session.
+
+If you already use a custom taskbar, identify it in the left section of `shell.json`. Specify its id on first install to avoid a second row of tasks.
+
+~~~sh
+./desk plan --replace-widget example.tasks
+./desk install --replace-widget example.tasks
+~~~
+
+Desk recognizes the earlier edge-halves loader and pauses it while installed. Existing stable-windows and maximize-history modules can keep handling their original responsibilities. Review any independent maintenance hooks that check your previous widget ID.
+
+## Options
+
+Edit `~/.config/hypr/desk/options.lua` after installation. Set individual flags to false to keep your own shortcuts, mouse behavior or borders. Window memory uses the memory flag. Touchpad changes are opt-in. Set `volumeDevice` to a keyboard name from `hyprctl devices` to use F7/F8 on that keyboard only. Leave it unset if you have working volume keys.
+
+In `~/.config/omarchy/shell.json`, change the existing widget entry to disable previews or the desktop menu individually.
+
+~~~json
+{ "id": "desk.taskbar", "previews": false, "desktopMenu": false }
+~~~
+
+With the global shift off, Desk on Omarchy 4.6 dims the horizontal bar contents to 78% opacity and restores their normal opacity on hover. Every four minutes, the contents shift by up to two logical pixels horizontally and one vertically. The background and reserved space stay fixed. A shift is skipped while the pointer is over the bar. If Desk cannot identify the shared row, only the task list gets the effect.
+
+To disable this feature, add `"oledCare": false` to the existing widget entry. Desk leaves your screensaver and lock timeouts unchanged. These measures cannot prevent all OLED wear.
+
+## Updates and removal
+
+| Command | Effect |
+| --- | --- |
+| `./desk plan` | Read-only compatibility check and summary |
+| `./desk build` | Compile `build/desk.so` in this checkout |
+| `./desk update` | Install the current checkout over an existing installation |
+| `./desk doctor` | Check dependencies, installed files, integration points and Hyprland configuration |
+| `./desk uninstall` | Remove managed files and undo the integration |
+
+After updating the checkout yourself, run `./desk update`. After Omarchy updates, the post-update hook recompiles the native plugin from a private local source copy, checks the configuration and can reapply Desk to missing or factory-reset files. Review `~/.local/state/omarchy-desk/post-update.log` if it reports an error. Future changes to Hyprland's ABI, Omarchy's Lua modules or the shell can require a source update. A missing matching binary disables native snapping.
+
+Desk inserts marked Lua blocks, edits the bar and dock settings, and sets the default workspace layout. It uses `~/.config/hypr/desk`, `~/.config/omarchy/plugins/desk.taskbar`, `~/.config/omarchy/hooks/post-update.d/85-omarchy-desk` and `~/.local/share/omarchy-desk`. The setup module reads the installed workspace code and skips the one automatic unmaximize call in memory. A changed upstream pattern stops installation. Packaged files under `/usr/share` stay untouched.
+
+The installer refuses symlink destinations, checks for conflicting edits and rolls back writes on validation failure. Uninstall restores unchanged shared files byte for byte and merges unrelated edits when possible. Edited Desk files are kept. Restore minimized windows before removal and sign out and back in afterwards. If you lose the checkout, the installed copy can also run the uninstaller.
+
+~~~sh
+~/.local/share/omarchy-desk/src/desk uninstall
+~~~
+
+## Local data
+
+Keep `~/.local/state/omarchy-desk` private. It contains configuration backups, checksums, logs and up to 256 app IDs with geometry and maximization flags. These remain after removal for recovery. Window titles and preview images are never saved by the widget. Desk makes no browser profile changes.
+
+## Development
+
+Run `make test` for portable checks, `make check` on Omarchy and `make render` for the isolated UI fixture. See the [test guide](docs/testing.md) for requirements and manual scenarios. Please include version numbers and reproduction steps in bug reports. Redact personal paths, window titles and browser data.
+
+Independent community project. [MIT license](LICENSE).

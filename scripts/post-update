@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -eu
+umask 077
+state="$HOME/.local/state/omarchy-desk"
+log="$state/post-update.log"
+mkdir -p "$state"
+if ! "$HOME/.local/share/omarchy-desk/src/desk" maintain >"$log" 2>&1; then
+  cat "$log" >&2
+  notify-send -u critical "Omarchy Desk" "Check $log before restarting Hyprland." || true
+  exit 1
+fi
+cat "$log"

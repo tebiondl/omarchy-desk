@@ -1,0 +1,7 @@
+/build/
+__pycache__/
+*.pyc
+*.so
+*.log
+.env
+*.bak

@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Desktop actions. Paths are always passed as separate arguments."""
+from pathlib import Path
+import os
+import subprocess
+import sys
+
+home = Path.home()
+try:
+    target = Path(subprocess.check_output(["xdg-user-dir", "DESKTOP"], text=True).strip())
+except (FileNotFoundError, subprocess.CalledProcessError):
+    target = home / "Desktop"
+if not target.is_absolute() or target == home:
+    target = home / "Desktop"
+target.mkdir(parents=True, exist_ok=True)
+action = sys.argv[1]
+if action == "terminal":
+    os.execlp("omarchy-launch-terminal", "omarchy-launch-terminal", "--dir=" + str(target))
+if action == "folder":
+    lang = os.getenv("LC_ALL") or os.getenv("LC_MESSAGES") or os.getenv("LANG", "")
+    name = "Nueva carpeta" if lang.startswith("es") else "New folder"
+    for index in range(1, 1001):
+        try:
+            (target / (name if index == 1 else f"{name} ({index})")).mkdir()
+            break
+        except FileExistsError:
+            continue
+    else:
+        sys.exit("Too many folders with that name")
+if action in ("folder", "files"):
+    os.execlp("xdg-open", "xdg-open", str(target))
+sys.exit("Unknown action")

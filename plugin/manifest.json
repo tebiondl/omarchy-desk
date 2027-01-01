@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "desk.taskbar",
+  "name": "Omarchy Desk",
+  "version": "0.1.0",
+  "author": "Omarchy Desk contributors",
+  "description": "A taskbar with live previews, desktop actions and snap guides.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "Tasks.qml" },
+  "barWidget": {
+    "displayName": "Desk",
+    "description": "Pinned apps and open windows",
+    "category": "Compositor",
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}

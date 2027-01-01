@@ -1,0 +1,29 @@
+# Checking Omarchy Desk
+
+## Automated tests
+
+| Command | Prerequisites | Scope |
+| --- | --- | --- |
+| `make test` | Linux, Bash, Make, C++20, Python 3.10+, Lua 5.4+ and luac | Snap geometry, mocked Lua events, config merging, rollback, safety checks, folders and translations |
+| `make check` | Omarchy build dependencies from the README | Portable tests, native build, manifest validation, installation in a temporary home, simulated update recovery, Hyprland config verification and removal |
+| `make test-oled` | Omarchy, Hyprland headers, C++20, Qt 6 Quick Test, Mesa EGL and GLES 3.2 | Link all nine shaders with Hyprland's vertex shader, compare every output pixel at 1920×1200 and verify the bar, hover and fallback in offscreen Qt. |
+| `make render` | Omarchy, Sway, QtTest, Foot and Grim | Renders the widget, translations and snap guide on a private headless display. A Qt pointer event opens a preview card for a disposable terminal. |
+
+The render fixture injects a guide rectangle and adapts Sway toplevels to the widget model. The output lives under build/. Sway exercises the icon fallback. Live window capture uses [Quickshell ScreencopyView](https://quickshell.org/docs/v0.2.1/types/Quickshell.Wayland/ScreencopyView/) with a Wayland toplevel and requires Hyprland's toplevel export protocol.
+
+## Live OLED checks
+
+Run `./desk pixel-shift on`, then `hyprctl reload` and `hyprctl configerrors`. Compare `./desk pixel-shift status` twice, just over four minutes apart. Check the physical edge and a stationary line in a window, pointer alignment, small scrolling updates, fullscreen playback, sleep and multiple outputs. A screen capture may be taken before the final shader. Check for renderer warnings, then compare power use under the same workload with `./desk pixel-shift off`. Verify that the previous cursor, shader, damage and scanout settings return on reload.
+
+## Before a stable release
+
+Use a disposable Omarchy login with a matching Hyprland package and headers. Save open work. Run the tests above, install, sign out and back in, then run `./desk doctor`, `hyprctl configerrors` and `hyprctl plugin list`. Check that omarchy-desk is loaded. A valid Lua configuration alone cannot verify the plugin ABI or event handling.
+
+1. Open a file manager, maximize it, then open a second window and a modal dialog. The first window should remain maximized. Close the dialog and move the second window normally.
+2. Maximize two overlapping apps in turn. Alternate between them, minimize and restore both, and enter and leave fullscreen. A manual restore should keep the app at its normal size.
+3. Drag a normal window along each side, all four corners and the top edge. Check that the guide disappears on release. Detach it, resize manually and repeat with a fixed-size dialog. Test negative origins, fractional scaling and reserved bars on a second monitor.
+4. Exercise every shortcut in the README. Check that arrows move focus on tiled workspaces. Try a video in fullscreen and a picture-in-picture window.
+5. Hover over a running clock or video in the taskbar. Confirm the thumbnail updates and stops when the pointer leaves. Check the close button, the minimized fallback and lock/unlock. Change the system default browser and check its launcher and icon.
+6. Move and resize the main app window, close and reopen. Repeat with a smaller screen and verify the titlebar is reachable. Secondary windows should retain their own geometry.
+7. Open the desktop menu on each monitor and near screen corners. Try Escape, outside clicks, two consecutive folder creations, opening a terminal and the settings actions.
+8. Change an unrelated shell setting, run `./desk update`, restore all minimized windows and run `./desk uninstall`. Log back in and verify the previous layout, dock and unrelated setting survived.

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Exercise the real layer surfaces on a private software-rendered display.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+cleanup() {
+  if [[ -n $terminal_pid ]]; then kill "$terminal_pid" 2>/dev/null || true; fi
+  if [[ -n $qs_pid ]]; then kill "$qs_pid" 2>/dev/null || true; fi
+  if [[ -n $sway_pid ]]; then kill "$sway_pid" 2>/dev/null || true; fi
+  rm -rf -- "$tmp"
+}
+qs_pid='' sway_pid='' terminal_pid=''
+trap cleanup EXIT
+mkdir -p build "$tmp/config" "$tmp/.local/state/omarchy/current/theme"
+unset WAYLAND_DISPLAY DISPLAY SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS XDG_STATE_HOME XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
+export XDG_RUNTIME_DIR="$tmp" HOME="$tmp" WLR_BACKENDS=headless WLR_RENDERER=pixman
+export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software OMARCHY_PATH=/usr/share/omarchy
+for directory in "$OMARCHY_PATH"/shell/*; do
+  [[ $(basename "$directory") == shell.qml ]] || ln -s "$directory" "$tmp/config/"
+done
+cat > "$tmp/.local/state/omarchy/current/theme/colors.toml" <<'PALETTE'
+background = "#101824"
+foreground = "#ecf6ff"
+accent = "#71ddb7"
+PALETTE
+cat > "$tmp/sway" <<'SWAY'
+output * mode 900x480 bg #192335 solid_color
+seat seat0 fallback true
+SWAY
+sway -c "$tmp/sway" >"$tmp/sway.log" 2>&1 &
+sway_pid=$!
+for i in {1..50}; do
+  [[ -S "$tmp/wayland-1" ]] && break
+  sleep .1
+done
+[[ -S "$tmp/wayland-1" ]] || { cat "$tmp/sway.log"; exit 1; }
+export WAYLAND_DISPLAY=wayland-1
+mkdir -p "$tmp/.config/omarchy"
+echo en > "$tmp/.config/omarchy/language"
+cp -r plugin "$tmp/config/Desk"
+cp tests/preview.qml "$tmp/config/shell.qml"
+quickshell -p "$tmp/config" --no-color >"$tmp/shell.log" 2>&1 &
+qs_pid=$!
+sleep 2
+if ! kill -0 "$qs_pid" || grep -E '(ERROR|WARN).*([Dd]esk/|shell.qml)' "$tmp/shell.log"; then
+  tail -40 "$tmp/shell.log"
+  exit 1
+fi
+grim build/menu.png
+echo es-MX > "$tmp/.config/omarchy/language"
+sleep 0.6
+grim build/menu-es.png
+if cmp -s build/menu.png build/menu-es.png; then echo "Language did not change" >&2; exit 1; fi
+foot -c /dev/null --title="Omarchy Desk" sh -c 'printf "\n   Omarchy Desk   /   Preview\n"; sleep 15' >"$tmp/foot.log" 2>&1 &
+terminal_pid=$!
+sleep 2.5
+grim build/hover.png
+if ! grep -q CARD_OPEN "$tmp/shell.log" || grep -E '(ERROR|WARN).*([Dd]esk/|shell.qml)' "$tmp/shell.log"; then
+  tail -40 "$tmp/shell.log"
+  tail -8 "$tmp/foot.log"
+  exit 1
+fi
+echo 'Rendered build/menu.png, build/menu-es.png and build/hover.png'
