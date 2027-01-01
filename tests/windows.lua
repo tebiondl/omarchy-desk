@@ -67,6 +67,7 @@ assert(#calls==3 and calls[3].name=="fullscreen")
 calls={}
 package.loaded["hypr.desk.options"]={shortcuts=true}
 package.loaded["hypr.desk.history"]=true
+package.loaded["hypr.desk.titlebars"]=true -- covered by tests/titlebars.lua
 dofile("hypr/after.lua")
 active.fullscreen=2
 keys["SUPER + DOWN"]()

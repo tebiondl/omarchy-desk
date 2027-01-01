@@ -8,7 +8,7 @@
 | `make test-tabs` | Qt 6 Quick Test, C++20 and PangoCairo | Render the strip at 150% scale, check hit targets, reordering and pointer offsets, and verify button counts when group metadata arrives late or tabs split. |
 | `make check` | Omarchy build dependencies and Qt 6 Quick Test | Portable tests, native build, manifest validation, installation in a temporary home, simulated update recovery, Hyprland config verification and removal |
 | `make test-oled` | Omarchy, Hyprland headers, C++20, Qt 6 Quick Test, Mesa EGL and GLES 3.2 | Link all nine shaders with Hyprland's vertex shader, compare every output pixel at 1920×1200 and verify the bar, hover and fallback in offscreen Qt. |
-| `make render` | Omarchy, Sway, QtTest, Foot and Grim | Renders the widget, translations and snap guide on a private headless display. A Qt pointer event opens a preview card for a disposable terminal. |
+| `make render` | Omarchy, Sway, QtTest, Foot and Grim | Renders the widget, translations and snap guide on a private headless display. A stationary pointer must open one preview card while terminal metadata refreshes every 65 ms. |
 
 The render fixture injects a guide rectangle and adapts Sway toplevels to the widget model. The output lives under build/. Sway exercises the icon fallback. Live window capture uses [Quickshell ScreencopyView](https://quickshell.org/docs/v0.2.1/types/Quickshell.Wayland/ScreencopyView/) with a Wayland toplevel and requires Hyprland's toplevel export protocol.
 
@@ -19,9 +19,17 @@ Verify that the first regular window has a single centered header. Move it off c
 1. Open Foot three times using Super + Enter, Shift-click and the desktop menu. Expect three tabs and one task button. Select the first and open a fourth. It should appear last without moving the window. Check the working directory of the shell opened from the desktop menu.
 2. At 150% scale, check the rounded top corners and the flush join with the terminal content. Run a counter in one tab. Drag it from first to last and back, moving up to 20 logical pixels beyond the strip. The order should change while dragging, with one task button throughout.
 3. Pull the tab down more than 20 logical pixels into the terminal content. Expect a separate window, a second task button and an uninterrupted counter. The pointer should stay over the same spot on the tab. Release it and check that the windows stay separate.
-4. Drop the detached window onto the original tab strip. Expect one button again. Repeat detachment above the strip and past each end. At 150% scale the 20-pixel margin corresponds to 30 physical pixels.
+4. Grab empty space next to the detached tab and drop the window on the original tab strip. Expect two separate windows. Repeat with a compositor move binding. Now grab the tab itself and drop it on the original strip. Expect one button again. Repeat detachment above the strip and past each end. At 150% scale the 20-pixel margin corresponds to 30 physical pixels.
 5. With two separate windows, focus each before opening another shell and check which group receives it. Try a maximized and a minimized host, a different workspace, and opening an unrelated GUI or dedicated TUI while a group is focused. Reloading the config should preserve detached sessions.
 6. Close a background tab, then close the selected tab with `exit`. Both should disappear immediately. Closing the last tab should still use the normal window animation.
+
+## Window and tab drops
+
+With two Foot sessions grouped, open an unrelated application such as ChatGPT. Drag its title bar onto the terminal strip and release. Repeat over the terminal content. The other app must stay independent and the terminal must retain both tabs and its custom controls. Try a second terminal app with a different app ID. Dropping its tab on Foot must leave both windows separate. Verify that a subsequent Foot tab drop still works and that a group locked before the test stays locked.
+
+## Per-app titlebars
+
+Open two instances of an app with Omarchy titlebars. Right-click a running task button and enable **Hide Omarchy titlebar**. Check both windows, an unrelated app and a newly opened instance. Verify that only the matching class loses its extra header and the app’s own controls stay visible. Run `desk-titlebar list`, reload Hyprland, then restore the default with `desk-titlebar show CLASS`. Check the switch again. Confirm that middle-click and Shift-click still work and the menu dismisses on outside click.
 
 ## Live OLED checks
 

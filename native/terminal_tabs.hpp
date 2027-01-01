@@ -21,8 +21,8 @@
 
 namespace desk::tabs {
 using Group = Desktop::View::CGroup;
-inline CHyprSignalListener beforeMap, button, motion, render;
-inline PHLWINDOWREF clicked, moving, lastClick;
+inline CHyprSignalListener beforeMap, button, motion, render, key, dragEnded;
+inline PHLWINDOWREF clicked, moving, lastClick, draggedTab;
 inline Action pending = Action::none;
 inline Vector2D down;
 inline uint32_t lastTime = 0;
@@ -58,6 +58,43 @@ inline CBox barBox(const PHLWINDOW& w) {
     if (!bar) return {};
     auto box = g_pDecorationPositioner->getWindowDecorationBox(bar.get());
     return box.w >= 90 && box.h >= 18 && box.h <= 64 ? box : CBox{};
+}
+
+// Hyprland handles a drop after input listeners run. Its native group bar
+// otherwise accepts an entire window, including clients unrelated to Desk.
+// Limit the lock to that one destination and that one input dispatch.
+inline WP<Group> guardedGroup;
+inline UP<SEventLoopDoLaterLock> unlockLater;
+
+inline void releaseDropGuard() {
+    if (auto group = guardedGroup.lock()) group->setLocked(false);
+    guardedGroup.reset();
+    unlockLater.reset();
+}
+
+inline void guardDrop() {
+    const auto& controller = g_layoutManager->dragController();
+    const auto target = controller->target();
+    if (!target || controller->mode() != MBIND_MOVE) return;
+    const auto source = target->window();
+    if (!source || !source->mapped()) return;
+    const auto p = g_pInputManager->getMouseCoordsInternal();
+    const auto dest = Desktop::viewState()->hitTest().windowAt(p, Desktop::View::ALLOW_FLOATING |
+        Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS, source);
+    if (!dest || (!terminal(source) && !terminal(dest))) return;
+    const auto group = dest->grouping().group();
+    if (!group || group->locked()) return;
+    const auto from = source->grouping().group();
+    // A detached tab and a lone tab both move as one-member groups.
+    if (source == draggedTab.lock() && terminal(source) && from && from->size() == 1 &&
+        source->metadata().appID() == dest->metadata().appID() && barBox(dest).containsPoint(p))
+        return;
+
+    releaseDropGuard();
+    guardedGroup = group;
+    group->setLocked(true);
+    // Another listener may consume the input without ending the drag.
+    unlockLater = g_pEventLoopManager->doLaterLock([] { releaseDropGuard(); });
 }
 
 struct CachedStrip {
@@ -195,7 +232,16 @@ inline void start(HANDLE handle) {
             incoming->grouping().applyRule("barred");
     });
     render = events.render.stage.listen(drawStrip);
+    dragEnded = g_layoutManager->dragController()->m_events.ended.listen([] {
+        releaseDropGuard();
+        draggedTab.reset();
+    });
+    // Both buttons and keys (including releasing Super) can finish a move.
+    key = events.input.keyboard.key.listen([](IKeyboard::SKeyEvent, Event::SCallbackInfo& info) {
+        if (!info.cancelled) guardDrop();
+    });
     button = events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) {
+        if (!info.cancelled) guardDrop();
         if (e.button != BTN_LEFT && e.button != BTN_MIDDLE) return;
         auto previous = clicked.lock();
         auto action = pending;
@@ -253,6 +299,7 @@ inline void start(HANDLE handle) {
                 (void)Config::Actions::fullscreenWindow(Fullscreen::FSMODE_MAXIMIZED, false, current);
             } else {
                 lastClick = moving = current;
+                pending = control; // keep the press origin even if the pointer crosses a tab
                 lastTime = e.timeMs;
                 down = p;
             }
@@ -266,8 +313,11 @@ inline void start(HANDLE handle) {
             moving.reset();
             lastClick.reset();
             if (!info.cancelled && !g_pSessionLockManager->isSessionLocked() && !barBox(w).empty() &&
-                !g_layoutManager->dragController()->target() && w->layoutTarget() && w->layoutTarget()->space())
+                !g_layoutManager->dragController()->target() && w->layoutTarget() && w->layoutTarget()->space()) {
+                draggedTab.reset();
+                if (pending == Action::select) draggedTab = w;
                 g_layoutManager->dragController()->dragBegin(w->layoutTarget(), MBIND_MOVE);
+            }
             return;
         }
         const auto group = drag.group.lock();
@@ -324,12 +374,17 @@ inline void start(HANDLE handle) {
         const Vector2D origin{single.detachedX(pointer.x, grab.x), pointer.y + strip.h - grab.y};
         target->setPositionGlobal(CBox{origin.round(), size});
         target->warpPositionSize();
+        draggedTab = w;
         g_layoutManager->dragController()->dragBegin(target, MBIND_MOVE);
         IPC::Socket2::sock()->postEvent({"desktabs", "detach"});
     });
 }
 
 inline void stop() {
+    key.reset();
+    dragEnded.reset();
+    releaseDropGuard();
+    draggedTab.reset();
     render.reset();
     cache.clear();
     clicked.reset();

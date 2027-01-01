@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Control the extra Omarchy titlebar for an exact Hyprland window class."""
+import argparse
+import fcntl
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["hide", "show", "toggle", "status", "list"])
+    parser.add_argument("app", nargs="?", help="case-sensitive class from hyprctl -j clients")
+    args = parser.parse_args()
+    app = args.app
+    if args.action == "list":
+        if app is not None:
+            parser.error("list takes no class")
+    elif not app or len(app.encode()) > 255 or not app.isprintable():
+        parser.error("expected a printable class of 1 to 255 bytes")
+
+    folder = Path.home() / ".config/omarchy-desk"
+    path = folder / "hidden-titlebars"
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (folder / ".titlebar.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        hidden = set(path.read_text().splitlines()) if path.exists() else set()
+        hidden.discard("")
+        if args.action == "list":
+            for entry in sorted(hidden):
+                print(entry)
+            return
+        if args.action != "status":
+            if args.action == "hide" or (args.action == "toggle" and app not in hidden):
+                hidden.add(app)
+            else:
+                hidden.discard(app)
+            with tempfile.NamedTemporaryFile("w", dir=folder, delete=False) as tmp:
+                tmp.writelines(entry + "\n" for entry in sorted(hidden))
+            try:
+                os.replace(tmp.name, path)
+            finally:
+                Path(tmp.name).unlink(missing_ok=True)
+            if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+                # Only execute a fixed function. Class names are data, never code.
+                result = subprocess.run(["hyprctl", "eval", "o.desk_refresh_titlebars()"],
+                                        timeout=5, capture_output=True, text=True)
+                if result.returncode or result.stdout.strip() != "ok":
+                    sys.exit("Preference saved. Could not refresh the running titlebar module.")
+        print("hidden" if app in hidden else "default")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, UnicodeError, subprocess.TimeoutExpired) as error:
+        sys.exit(str(error))

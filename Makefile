@@ -9,6 +9,7 @@ test:
 	@set -e; for src in hypr/*.lua oled/*.lua; do luac -p "$$src"; done
 	@set -e; tmp=$$(mktemp -d); trap 'rm -rf -- "$$tmp"' EXIT; \
 	  mkdir -p "$$tmp/.local/state/omarchy-desk"; HOME="$$tmp" DESK_TEST_HOME="$$tmp" lua tests/windows.lua; \
+	  mkdir -p "$$tmp/.config/omarchy-desk"; HOME="$$tmp" DESK_TEST_HOME="$$tmp" lua tests/titlebars.lua; \
 	  mkdir -p "$$tmp/.local/share/omarchy-desk/pixel-shift"; HOME="$$tmp" lua tests/shift.lua
 	lua tests/terminals.lua
 	python3 -m unittest discover -s tests -v

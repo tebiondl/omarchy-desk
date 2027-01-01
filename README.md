@@ -30,11 +30,11 @@ The taskbar shows **one button per terminal window**. Two tabs share a button un
 | --- | --- |
 | Select or reorder | Click a tab or drag it sideways. Scroll over the strip to reach more tabs. |
 | Detach | Drag the pointer more than **20 logical pixels** beyond any edge of the tab strip. You can pull down into the terminal content. The new window stays under the point you grabbed. |
-| Rejoin | Drop the detached window onto the other window’s tab strip. |
+| Rejoin | Grab the tab itself and drop it on the tab strip of another window of the same terminal app. |
 | Open or close | **+** opens the default terminal. Each **×** closes its tab. The far-right **×** closes only the active tab. |
-| Move or maximize | Drag empty space on the strip to move the window. Double-click that space to maximize or restore it. |
+| Move or maximize | Drag empty space to move the whole window. It stays separate even when dropped on another tab strip. Double-click empty space to maximize or restore. |
 
-Desk uses Hyprland groups for plain floating terminals, including Foot. It leaves dedicated TUI app IDs, pinned windows and locked groups alone. While this feature is enabled, Hyprland shows group titles and accepts drops on group bars instead of anywhere on a group. When the native group gradient is square, Desk rounds its outer edges to match the window corners. This also affects the background of other Hyprland groups. An explicit setting disabling group drops is respected. Set `terminalTabs = false` in `~/.config/hypr/desk/options.lua` to opt out. Existing windows are never merged on reload.
+Desk uses Hyprland groups for plain floating terminals, including Foot. It leaves dedicated TUI app IDs, pinned windows and locked groups alone. Other apps cannot join a terminal group by dragging. Desk keeps Hyprland’s drag settings for unrelated groups. When the native group gradient is square, Desk rounds its outer edges to match the window corners. This also affects the background of other Hyprland groups. An explicit setting disabling group drops is respected. Set `terminalTabs = false` in `~/.config/hypr/desk/options.lua` to opt out. Existing windows are never merged on reload.
 
 ## What changes
 
@@ -77,6 +77,19 @@ If you already use a custom taskbar, identify it in the left section of `shell.j
 ~~~
 
 Desk recognizes the earlier edge-halves loader and pauses it while installed. Existing stable-windows and maximize-history modules can keep handling their original responsibilities. Review any independent maintenance hooks that check your previous widget ID.
+
+## Per-app titlebars
+
+If an app draws its own window controls, right-click its running taskbar icon and switch on **Hide Omarchy titlebar**. This applies to every window with the same Hyprland class, including future windows. Switch it off to restore Omarchy’s defaults. The app’s own controls, terminal tabs and built-in exceptions stay intact.
+
+Agents and scripts can use the same setting. Get the exact, case-sensitive class with `hyprctl -j clients | jq -r '.[].class' | sort -u`. For example, to hide the extra bar for ChatGPT and verify the preference, run
+
+~~~sh
+desk-titlebar hide chatgpt
+desk-titlebar status chatgpt
+~~~
+
+Use `desk-titlebar show chatgpt` to restore defaults, `desk-titlebar toggle chatgpt` to invert the preference or `desk-titlebar list` to list hidden classes. The installed command is `~/.local/share/omarchy-desk/bin/desk-titlebar`. Preferences live in `~/.config/omarchy-desk/hidden-titlebars` and survive updates and removal. The command applies changes immediately in a running Desk session. When run offline, it saves the preference for next login.
 
 ## Options
 

@@ -230,7 +230,7 @@ def payload():
         for source in sorted((ROOT / folder).rglob("*")):
             if source.suffix in extensions:
                 sources[str(source.relative_to(ROOT))] = dest / source.relative_to(ROOT / folder) if dest else None
-    for script in ("desktop-action", "omarchy-hyprland-window-minimize"):
+    for script in ("desk-titlebar", "desktop-action", "omarchy-hyprland-window-minimize"):
         sources["scripts/" + script] = DATA / "bin" / script
     files = {}
     for rel, dest in sources.items():

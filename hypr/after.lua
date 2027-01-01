@@ -10,6 +10,7 @@ if file then
 end
 if not package.loaded["hypr.maximize-history"] then require("hypr.desk.history") end
 if options.terminalTabs ~= false and hl.plugin.desk then require("hypr.desk.terminals") end
+require("hypr.desk.titlebars")
 if options.memory then require("hypr.desk.memory") end
 
 -- The native Omarchy titlebar invokes this command by name, also with the dock off.

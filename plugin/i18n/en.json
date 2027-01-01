@@ -8,5 +8,8 @@
   "display": "Display settings",
   "settings": "Omarchy menu",
   "minimized": "Minimized",
-  "close": "Close window"
+  "close": "Close window",
+  "hideTitlebar": "Hide Omarchy titlebar",
+  "titlebarScope": "Applies to all windows of this app.",
+  "titlebarError": "Could not apply the change. Check the titlebar settings."
 }

@@ -9,10 +9,10 @@ end
 -- is the only time we add a tab. Moving or focusing a detached tab is inert.
 hl.window_rule({name="desk-terminal-tabs", match={class=classes, modal=false},
                 tag="+desk-terminal", group="barred"})
--- A drop over the original terminal body must keep the new window separate.
--- Respect an explicit choice to disable drag-to-group completely.
-local drop = hl.get_config("group.drag_into_group")
-local bar = {enabled=true, render_titles=true, disable_when_only=false}
+-- Desk handles terminal drops locally. Leave unrelated Hyprland groups alone.
+local bar = {enabled=true, disable_when_only=false}
+-- Reserve space for the Desk strip even in themes without a background.
+if not hl.get_config("group.groupbar.gradients") then bar.render_titles = true end
 -- Hyprland draws a translucent gradient underneath the tab strip. Its
 -- radius is in physical pixels and is shared by all native group bars.
 local rounding = tonumber(hl.get_config("decoration.rounding")) or 0
@@ -23,7 +23,7 @@ if rounding > 0 and hl.get_config("group.groupbar.gradients")
   bar.gradient_rounding = math.min(40, math.ceil(rounding * scale) + 1)
   bar.gradient_round_only_edges = true
 end
-hl.config({group={drag_into_group=drop == 1 and 2 or nil, groupbar=bar}})
+hl.config({group={groupbar=bar}})
 
 local function terminal_group(w)
   if not terminal(w) or not w.group then return false end

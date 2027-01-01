@@ -31,7 +31,7 @@ hl = {
       ["plugin.hyprbars.bar_height"]=30})[key]
   end,
   config=function(cfg)
-    assert(cfg.group.drag_into_group==2)
+    assert(cfg.group.drag_into_group==nil and cfg.group.groupbar.render_titles==nil)
     assert(cfg.group.groupbar.gradient_rounding==13 and cfg.group.groupbar.gradient_round_only_edges)
   end,
   get_windows=function() return windows end,
@@ -77,6 +77,7 @@ assert(first.group==second.group and second.group.size==2 and active==second and
 local third=open("foot",true)
 assert(third.group==first.group and first.group.size==3 and active==third)
 assert(not open("TUI.float",false).group)
+assert(not open("chatgpt",false).group and first.group.size==3)
 assert(not open("foot",false).group)
 local kitty=open("kitty",true)
 assert(kitty.group.size==1 and not kitty.settled)

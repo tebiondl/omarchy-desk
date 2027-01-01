@@ -51,11 +51,11 @@ La barra de tareas muestra **un botón por ventana de terminal**. Dos pestañas 
 | --- | --- |
 | Seleccionar o reordenar | Haz clic en una pestaña o arrástrala en horizontal. Usa la rueda sobre la barra para acceder a las demás. |
 | Separar | Lleva el puntero más de **20 píxeles lógicos** fuera de cualquier borde de la barra de pestañas. Puedes tirar hacia abajo sobre el contenido de la terminal. El puntero se queda donde agarraste la pestaña. |
-| Volver a unir | Suelta la ventana separada sobre la barra de pestañas de la otra ventana. |
+| Volver a unir | Agarra la propia pestaña y suéltala sobre la barra de pestañas de otra ventana de la misma aplicación de terminal. |
 | Abrir o cerrar | **+** abre la terminal predeterminada. Cada **×** cierra su pestaña. La del extremo derecho solo cierra la sesión activa. |
-| Mover o maximizar | Arrastra el espacio libre de la barra para mover la ventana. Haz doble clic en ese espacio para maximizarla o restaurarla. |
+| Mover o maximizar | Arrastra el espacio libre para mover toda la ventana. Seguirá separada aunque la sueltes sobre otra barra de pestañas. Haz doble clic en el espacio libre para maximizar o restaurar. |
 
-Desk usa los grupos de Hyprland para las terminales flotantes como Foot. Respeta las ventanas fijadas, los grupos bloqueados y las aplicaciones de terminal con identificador propio. Con esta opción, Hyprland muestra los títulos y limita la unión por arrastre a la barra de los grupos de todo el escritorio. Si el fondo degradado de los grupos de Hyprland tiene esquinas cuadradas, Desk redondea sus extremos. Este ajuste también se aplica al fondo de otros grupos. Si ya tenías desactivada esa unión, seguirá desactivada. Puedes deshabilitar la función con `terminalTabs = false` en `~/.config/hypr/desk/options.lua`. Al recargar, las ventanas existentes siguen separadas.
+Desk usa los grupos de Hyprland para las terminales flotantes como Foot. Respeta las ventanas fijadas, los grupos bloqueados y las aplicaciones de terminal con identificador propio. Las ventanas de otras aplicaciones no pueden unirse a la terminal al arrastrarlas. Los demás grupos conservan los ajustes de arrastre de Hyprland. Si el fondo degradado de los grupos de Hyprland tiene esquinas cuadradas, Desk redondea sus extremos. Este ajuste también se aplica al fondo de otros grupos. Si ya tenías desactivada esa unión, seguirá desactivada. Puedes deshabilitar la función con `terminalTabs = false` en `~/.config/hypr/desk/options.lua`. Al recargar, las ventanas existentes siguen separadas.
 
 ## Uso
 
@@ -75,6 +75,22 @@ Desk usa los grupos de Hyprland para las terminales flotantes como Foot. Respeta
 | Super + E | Abrir archivos |
 | Super + R | Abrir el lanzador |
 | Alt + F4 | Cerrar la ventana activa |
+
+## Barra de título por aplicación
+
+Si una aplicación ya incluye sus propios controles, haz clic derecho en su icono de la barra de tareas con la aplicación abierta y activa **Ocultar barra de Omarchy**. Se aplica a todas sus ventanas actuales y futuras con la misma clase. Desactívalo para recuperar el comportamiento habitual de Omarchy. La barra propia de la aplicación y las pestañas de terminal se conservan.
+
+También puedes pedírselo a un agente. Por ejemplo, «Oculta la barra de Omarchy para ChatGPT con desk-titlebar». Para ver las clases exactas de las ventanas abiertas, usa `hyprctl -j clients | jq -r '.[].class' | sort -u`. Se distinguen mayúsculas y minúsculas.
+
+| Comando | Resultado |
+| --- | --- |
+| `desk-titlebar hide chatgpt` | Oculta la barra adicional |
+| `desk-titlebar show chatgpt` | Restaura los ajustes de Omarchy |
+| `desk-titlebar toggle chatgpt` | Invierte la preferencia |
+| `desk-titlebar status chatgpt` | Muestra `hidden` o `default` |
+| `desk-titlebar list` | Enumera las clases con la barra oculta |
+
+El instalador coloca el comando en `~/.local/share/omarchy-desk/bin/desk-titlebar`. Las preferencias se guardan en `~/.config/omarchy-desk/hidden-titlebars` y sobreviven a las actualizaciones y a la desinstalación. Los cambios se aplican al instante en la sesión de Desk. Si no hay sesión, se aplican en el siguiente inicio.
 
 ## Personalización y mantenimiento
 

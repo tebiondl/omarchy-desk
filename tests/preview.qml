@@ -8,11 +8,24 @@ import "Desk"
 ShellRoot {
   id: demo
   property bool hover: ToplevelManager.toplevels.values.length > 0
+  // Repeated snapshots must keep the same button under a stationary pointer.
+  property int refresh: 0
+  Timer {
+    interval: 65
+    repeat: true
+    running: demo.hover
+    onTriggered: demo.refresh++
+  }
   TestEvent { id: pointerEvents }
   Timer {
     interval: 450
     running: demo.hover
     onTriggered: pointerEvents.mouseMove(tasks, 114, 20, 1, 0, 0)
+  }
+  Timer {
+    interval: 3100
+    running: demo.hover
+    onTriggered: pointerEvents.mouseClick(tasks, 114, 20, Qt.RightButton, Qt.NoModifier, 1)
   }
   QtObject {
     id: host
@@ -56,7 +69,7 @@ ShellRoot {
       x: 16
       bar: host
       settings: ({desktopMenu: false})
-      windows: ToplevelManager.toplevels.values.map(t => ({wayland: t, workspace: {id: 1}}))
+      windows: ToplevelManager.toplevels.values.map(t => ({wayland: t, workspace: {id: 1}, lastIpcObject: {serial: demo.refresh}}))
       anchors.verticalCenter: parent.verticalCenter
     }
   }

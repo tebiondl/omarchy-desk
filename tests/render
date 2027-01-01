@@ -38,6 +38,7 @@ export WAYLAND_DISPLAY=wayland-1
 mkdir -p "$tmp/.config/omarchy"
 echo en > "$tmp/.config/omarchy/language"
 cp -r plugin "$tmp/config/Desk"
+install -Dm700 scripts/desk-titlebar "$tmp/.local/share/omarchy-desk/bin/desk-titlebar"
 cp tests/preview.qml "$tmp/config/shell.qml"
 quickshell -p "$tmp/config" --no-color >"$tmp/shell.log" 2>&1 &
 qs_pid=$!
@@ -55,9 +56,15 @@ foot -c /dev/null --title="Omarchy Desk" sh -c 'printf "\n   Omarchy Desk   /   
 terminal_pid=$!
 sleep 2.5
 grim build/hover.png
-if ! grep -q CARD_OPEN "$tmp/shell.log" || grep -E '(ERROR|WARN).*([Dd]esk/|shell.qml)' "$tmp/shell.log"; then
+if [[ $(grep -c CARD_OPEN "$tmp/shell.log") != 1 ]] || grep -E '(ERROR|WARN).*([Dd]esk/|shell.qml)' "$tmp/shell.log"; then
   tail -40 "$tmp/shell.log"
   tail -8 "$tmp/foot.log"
   exit 1
 fi
-echo 'Rendered build/menu.png, build/menu-es.png and build/hover.png'
+sleep 1.5
+grim build/titlebar.png
+if [[ $(grep -c CARD_OPEN "$tmp/shell.log") != 2 ]] || grep -E '(ERROR|WARN).*([Dd]esk/|shell.qml)' "$tmp/shell.log"; then
+  tail -35 "$tmp/shell.log"
+  exit 1
+fi
+echo 'Rendered build/menu.png, build/menu-es.png, build/hover.png and build/titlebar.png'

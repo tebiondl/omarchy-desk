@@ -150,23 +150,36 @@ BarWidget {
     globalShift: compositorConfig.text().includes('\nrequire("hypr.desk-oled")\n')
   }
 
+  TitlebarMenu {
+    id: titlebars
+    bar: root.bar
+    helper: Quickshell.env("HOME") + "/.local/share/omarchy-desk/bin/desk-titlebar"
+  }
+
   ListView {
     id: list
     anchors.fill: parent
     orientation: ListView.Horizontal
     boundsBehavior: Flickable.StopAtBounds
     clip: true
-    model: root.tasks
+    // A fresh IPC snapshot replaces the JS array. Keep delegates alive so
+    // a stationary pointer retains its hover, press and preview timer.
+    model: root.tasks.length
     delegate: Item {
       id: tile
-      required property var modelData
+      required property int index
+      readonly property var task: root.tasks[index] ?? {key:"", win:null, mini:false}
       width: Math.min(46, Math.max(32, Math.floor(Screen.width * 0.46 / Math.max(1,list.count))))
       height: root.barSize
-      readonly property var app: modelData.win?.wayland ?? null
-      readonly property bool focused: !!app && app.activated && !modelData.mini
-      readonly property var entry: (modelData.key === "omarchy-browser" && root.browserEntry)
-                                   || DesktopEntries.byId(modelData.key) || DesktopEntries.heuristicLookup(modelData.key)
-      readonly property string title: Safe.plain(app?.title || entry?.name || modelData.key)
+      readonly property var app: task.win?.wayland ?? null
+      function showTitlebarMenu() {
+        const id = task.win?.lastIpcObject?.class || app?.appId || (task.key === "chatgpt" ? "chatgpt" : "")
+        titlebars.show(tile, id, tile.entry?.name)
+      }
+      readonly property bool focused: !!app && app.activated && !task.mini
+      readonly property var entry: (task.key === "omarchy-browser" && root.browserEntry)
+                                   || DesktopEntries.byId(task.key) || DesktopEntries.heuristicLookup(task.key)
+      readonly property string title: Safe.plain(app?.title || entry?.name || task.key)
       Rectangle {
         anchors.fill: parent
         anchors.margins: 2
@@ -181,17 +194,17 @@ BarWidget {
         height: width
         sourceSize: Qt.size(width*2,height*2)
         source: {
-          const key = tile.entry?.icon || tile.modelData.key
+          const key = tile.entry?.icon || tile.task.key
           if (key.startsWith("/")) return "file://" + key
           return Quickshell.iconPath(key,true) || ""
         }
-        opacity: tile.modelData.mini ? 0.64 : 1
+        opacity: tile.task.mini ? 0.64 : 1
       }
       Text {
         anchors.centerIn: parent
         visible: icon.status !== Image.Ready
         textFormat: Text.PlainText
-        text: (tile.entry?.name || tile.modelData.key).split(".").pop().slice(0,2).toUpperCase()
+        text: (tile.entry?.name || tile.task.key).split(".").pop().slice(0,2).toUpperCase()
         color: Commons.Color.foreground
         font.bold: true
         font.pixelSize: Style.font.body
@@ -212,7 +225,7 @@ BarWidget {
       Timer {
         id: enter
         interval: 380
-        onTriggered: if (mouse.containsMouse && tile.app && root.bar && !root.bar.sessionLocked) tile.showing = true
+        onTriggered: if (!titlebars.opened && mouse.containsMouse && tile.app && root.bar && !root.bar.sessionLocked) tile.showing = true
       }
       Timer {
         interval: 200
@@ -254,7 +267,7 @@ BarWidget {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: { tile.close(); root.closeWindow(tile.modelData) }
+                onClicked: { tile.close(); root.closeWindow(tile.task) }
               }
             }
           }
@@ -272,13 +285,13 @@ BarWidget {
               id: capture
               anchors.centerIn: parent
               constraintSize: Qt.size(parent.width, parent.height)
-              captureSource: root.canCapture && card.open && !tile.modelData.mini ? tile.app : null
+              captureSource: root.canCapture && card.open && !tile.task.mini ? tile.app : null
               live: card.open
               paintCursor: false
             }
             Text {
               textFormat: Text.PlainText
-              visible: tile.modelData.mini
+              visible: tile.task.mini
               anchors.horizontalCenter: parent.horizontalCenter
               anchors.bottom: parent.bottom
               anchors.bottomMargin: 8
@@ -289,7 +302,7 @@ BarWidget {
             MouseArea {
               anchors.fill: parent
               cursorShape: Qt.PointingHandCursor
-              onClicked: { tile.close(); if (!tile.focused) root.activate(tile.modelData) }
+              onClicked: { tile.close(); if (!tile.focused) root.activate(tile.task) }
             }
           }
         }
@@ -299,8 +312,9 @@ BarWidget {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onEntered: {
+          if (titlebars.opened) return
           if (tile.app && root.setting("previews", true)) enter.restart()
           else if (root.bar) root.bar.showTooltip(tile,tile.title)
         }
@@ -309,10 +323,12 @@ BarWidget {
           enter.stop()
           tile.close()
           if (root.bar) root.bar.hideTooltip(tile)
-          if (event.button === Qt.MiddleButton) root.closeWindow(tile.modelData)
-          else if (tile.modelData.key === "omarchy-terminal" && (event.modifiers & Qt.ShiftModifier))
+          if (event.button === Qt.RightButton) { tile.showTitlebarMenu(); return }
+          titlebars.close()
+          if (event.button === Qt.MiddleButton) root.closeWindow(tile.task)
+          else if (tile.task.key === "omarchy-terminal" && (event.modifiers & Qt.ShiftModifier))
             root.bar.run("omarchy-launch-terminal")
-          else root.activate(tile.modelData)
+          else root.activate(tile.task)
         }
         onWheel: function(e) {
           list.contentX = Math.max(0,Math.min(list.contentWidth-list.width,list.contentX-(e.angleDelta.y || e.angleDelta.x)/3))

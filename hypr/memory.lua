@@ -58,7 +58,7 @@ hl.on("window.open",function(w)
     local win = hl.get_window("address:" .. address)
     if win and o.has_tag(win,"desk-terminal") and win.group and win.group.size > 1 then return end
     if not eligible(win) or not win.mapped or win.fullscreen ~= 0 or primary[id] ~= address then return end
-    local header = hl.plugin.hyprbars and hl.get_config("plugin.hyprbars.bar_height") or 0
+    local header = hl.plugin.hyprbars and not o.has_tag(win,"desk-hide-titlebar") and hl.get_config("plugin.hyprbars.bar_height") or 0
     local p = geo.clamp(r,geo.area(win.monitor),tonumber(header) or 0)
     if not p then return end
     hl.dispatch(hl.dsp.window.resize({window=win,relative=false,x=p.w,y=p.h}))

@@ -14,6 +14,11 @@ int main() {
     assert(l.hit(758,15).action == Action::maximize);
     assert(l.hit(714,15).action == Action::minimize);
     assert(l.hit(670,15).action == Action::none);
+    // A one-tab window has two distinct move handles. Only the tab can join.
+    StripLayout single(650, 28, 1, 0);
+    assert(single.hit(63, 14).action == Action::select);
+    assert(single.hit(325, 14).action == Action::none);
+    assert(single.hit(single.plus, 14).action == Action::add);
     const double grab = 37;
     assert(l.destination(l.left(1)+grab+.49*l.width,grab,3)==1);
     assert(l.destination(l.left(1)+grab+.51*l.width,grab,3)==2);
