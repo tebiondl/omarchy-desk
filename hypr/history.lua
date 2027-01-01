@@ -1,3 +1,6 @@
+-- Match the compositor state so restoring a window brings back its theme radius.
+hl.window_rule({name="desk-square-maximized", match={fullscreen_state_internal=1}, rounding=0})
+
 -- Hyprland has one native maximized surface per workspace. Keep the others
 -- in their stacking order and transfer that slot before the next frame.
 local parked = "desk-max-behind"

@@ -132,7 +132,10 @@ hl.get_workspace=function() return ws end
 local z={behind,middle,front}
 hl.get_workspace_windows=function() return z end
 hl.get_windows=hl.get_workspace_windows
+local corners
+hl.window_rule=function(rule) if rule.name=="desk-square-maximized" then corners=rule end end
 dofile("hypr/history.lua")
+assert(corners and corners.match.fullscreen_state_internal==1 and corners.rounding==0)
 local parked="desk-max-behind"
 mode(behind,1)
 assert(#transfers==0) -- ordinary manual maximize
