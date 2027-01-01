@@ -68,6 +68,7 @@ calls={}
 package.loaded["hypr.desk.options"]={shortcuts=true}
 package.loaded["hypr.desk.history"]=true
 package.loaded["hypr.desk.titlebars"]=true -- covered by tests/titlebars.lua
+package.preload["hypr.desk.media"]=function() dofile("hypr/media.lua") end
 dofile("hypr/after.lua")
 active.fullscreen=2
 keys["SUPER + DOWN"]()

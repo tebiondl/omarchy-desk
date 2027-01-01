@@ -220,7 +220,7 @@ def preflight():
 
 
 def payload():
-    sources = {"desk": None, "LICENSE": None, "scripts/post-update": HOOK}
+    sources = {"desk": None, "scripts/desk-bambu": None, "LICENSE": None, "scripts/post-update": HOOK}
     for folder, dest, extensions in (
         ("oled", None, {".lua", ".frag"}),
         ("hypr", Path(".config/hypr/desk"), {".lua"}),
@@ -412,9 +412,131 @@ def pixel_shift(action):
     print("Global pixel shift:", action)
 
 
+# App preferences can also be used from a checkout without installing the desktop.
+BAMBU = "com.bambulab.BambuStudio"
+LAUNCHER = Path(".local/share/applications") / (BAMBU + ".desktop")
+RUNNER = DATA / "apps/desk-bambu"
+BAMBU_STATE = STATE / "bambu-scale.json"
+BROWSER_STATE = STATE / "browser-links.json"
+MIME = Path(".config/hyprland-mimeapps.list")
+BARS = {"chatgpt": "chatgpt", "bambu": "BambuStudio"}
+
+
+def browser_links(action, changes):
+    saved = json.loads(read(BROWSER_STATE) or b"{}")
+    if not saved and action in ("off", "refresh"):
+        return
+    current = (read(MIME) or b"").decode()
+    if action == "off":
+        if saved:
+            check(current in (saved["original"], saved["installed"]),
+                  f"Keep local edits to {MIME}. Review {BROWSER_STATE} before restoring.")
+            changes.add(MIME, saved["original"])
+            changes.add(BROWSER_STATE, None)
+        return
+    if saved and current == saved["installed"]:
+        return
+    if action == "refresh":
+        stock = SYSTEM / "config" / MIME.name
+        if not stock.exists() or current != stock.read_text():
+            print(f"Keeping local browser edits in {MIME}")
+            return
+    # Let the normal XDG default (e.g. Zen) handle http(s). Preserve other
+    # associations and do not replace a custom handler or an ordered list.
+    section = False
+    output = []
+    for line in current.splitlines(keepends=True):
+        if line.startswith("["):
+            section = line.strip() == "[Default Applications]"
+        if section and re.fullmatch(r"x-scheme-handler/https?=omarchy-browser\.desktop;?", line.strip()):
+            continue
+        output.append(line)
+    new = "".join(output)
+    if new == current:
+        print("No Omarchy web redirects to remove.")
+        return
+    changes.add(BROWSER_STATE, encode({"original": current, "installed": new}))
+    changes.add(MIME, new)
+
+
+def bambu_scale(action, changes):
+    saved = json.loads(read(BAMBU_STATE) or b"{}")
+    if action in ("refresh", "off") and not saved:
+        return
+    for path in (RUNNER, LAUNCHER):
+        data = read(path)
+        check(data is None or saved.get(str(path)) == fingerprint(data),
+              f"Keeping custom file {path}. Review it before changing the scale.")
+    if action == "off":
+        for path in (LAUNCHER, RUNNER, BAMBU_STATE):
+            changes.add(path, None)
+        return
+    if action == "refresh":
+        action = saved["scale"]
+    check(action == "auto" or re.fullmatch(r"1(?:\.\d{1,2})?|2(?:\.0{1,2})?", action),
+          "Choose auto, off or a scale from 1.00 to 2.00")
+    # Keep Flatpak's own icons, MIME associations, branch and file forwarding.
+    roots = (HOME / ".local/share/flatpak", Path("/var/lib/flatpak"))
+    entry = next((p for root in roots if (p := root / "exports/share/applications" / LAUNCHER.name).is_file()), None)
+    check(entry, "Bambu Studio Flatpak missing. Install it or run ./desk apps bambu-scale off.")
+    runner = str(target(RUNNER))
+    check(not re.search(r'["$\x60%\\\n\r]', runner), "Unsupported character in launcher path")
+    if " " in runner:
+        runner = f'"{runner}"'
+    text = entry.read_text()
+    pattern = r"(?m)^Exec=(?:/usr/bin/)?flatpak run (?=.*\bcom\.bambulab\.BambuStudio(?: |$))"
+    text, count = re.subn(pattern, f"Exec={runner} {action} ", text)
+    check(count == 1, "Unsupported Bambu Studio desktop entry")
+    script = (ROOT / "scripts/desk-bambu").read_bytes()
+    changes.add(RUNNER, script, 0o700)
+    changes.add(LAUNCHER, text)
+    changes.add(BAMBU_STATE, encode({"scale": action, str(RUNNER): fingerprint(script),
+                                     str(LAUNCHER): fingerprint(text.encode())}))
+
+
+def app_command(name, value):
+    check(os.geteuid() != 0, "Run as your desktop user")
+    if name in (None, "status"):
+        check(not value, "Use ./desk apps status")
+        hidden = (read(".config/omarchy-desk/hidden-titlebars") or b"").decode().splitlines()
+        for key, app in BARS.items():
+            print(key, "on" if app in hidden else "off", "(hide extra titlebar)")
+        links = (read(MIME) or b"").decode()
+        browser = read(BROWSER_STATE)
+        if browser:
+            routing = "on" if links == json.loads(browser)["installed"] else "modified"
+        else:
+            routing = "off" if "omarchy-browser.desktop" in links else "external/default"
+        print("browser", routing, "(bypass Omarchy web redirects)")
+        print("bambu-scale", json.loads(read(BAMBU_STATE) or b"{}").get("scale", "off"))
+        print("Usage: ./desk apps {chatgpt,bambu,browser} on|off")
+        print("       ./desk apps bambu-scale auto|1.30|off")
+        return
+    changes = Changes()
+    if name == "bambu-scale":
+        check(value and value != "refresh", "Choose auto, off or a scale from 1.00 to 2.00")
+        bambu_scale(value, changes)
+    else:
+        check(value in ("on", "off"), "Expected on or off")
+        if name in BARS:
+            subprocess.run([ROOT / "scripts/desk-titlebar", "hide" if value == "on" else "show",
+                            BARS[name]], check=True)
+            return
+        check(name == "browser", "Run ./desk apps for available options")
+        browser_links(value, changes)
+    changes.commit()
+    if name == "bambu-scale":
+        print("Relaunch Bambu Studio from the desktop to apply the change.")
+
+
 def run(args):
     command = args.command
+    if command == "apps":
+        check(not args.replace_widget, "--replace-widget is an installer option")
+        return app_command(args.action, args.value)
+    check(not args.value, "Only apps takes a value")
     if command == "pixel-shift":
+        check(args.action in (None, "on", "off", "status"), "Expected on, off or status")
         return pixel_shift(args.action or "status")
     check(not args.action, "Only pixel-shift takes an action")
     if command == "build":
@@ -455,6 +577,7 @@ def run(args):
     if command == "plan":
         print("Floating workspaces, bottom taskbar, hidden dock, focus on click.")
         print("Super+arrows, Super+E/R and Alt+F4 enabled by default.")
+        print("Optional app preferences: ./desk apps")
         print("Dry run for Hyprland", version())
         print("Update" if installed else "Install", WIDGET, "and the native snap module.")
         print("Destination:", DATA, "and .config/hypr/desk, with a post-update hook.")
@@ -485,6 +608,14 @@ def run(args):
     changes.items.update(configs.items)
     changes.add(RECEIPT, encode(receipt))
     changes.commit(verify)
+    for refresh in (browser_links, bambu_scale):
+        try:
+            optional = Changes()
+            refresh("refresh", optional)
+            optional.commit()
+        except (OSError, ValueError, KeyError) as error:
+            print("Skipped optional app refresh:", error, file=sys.stderr)
+    print("Optional app preferences: ./desk apps")
     print("Desk is ready. Sign out and back in to load all components.")
 
 
@@ -492,8 +623,9 @@ if __name__ == "__main__":
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", nargs="?", default="plan",
-                        choices=["plan", "pixel-shift", "build", "install", "update", "doctor", "maintain", "uninstall"])
-    parser.add_argument("action", nargs="?", choices=["on", "off", "status"], help="pixel-shift action")
+                        choices=["plan", "apps", "pixel-shift", "build", "install", "update", "doctor", "maintain", "uninstall"])
+    parser.add_argument("action", nargs="?", help="pixel-shift action or app option (see ./desk apps)")
+    parser.add_argument("value", nargs="?", help="app setting")
     parser.add_argument("--replace-widget", metavar="ID", help="replace a custom taskbar in bar.layout.left")
     try:
         run(parser.parse_args())

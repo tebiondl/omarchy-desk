@@ -92,11 +92,33 @@ If you already use a custom taskbar, identify it in the left section of `shell.j
 
 Desk recognizes the earlier edge-halves loader and pauses it while installed. Existing stable-windows and maximize-history modules can keep handling their original responsibilities. Review any independent maintenance hooks that check your previous widget ID.
 
+## Optional app settings
+
+Run `./desk apps` from the checkout to see your settings. Pick any of the following commands. Replace `on` or the scale value with `off` to undo each change. A normal installation keeps your existing apps and preferences.
+
+| Command | Effect |
+| --- | --- |
+| `./desk apps chatgpt on` | Hide the duplicate bar and enable window controls for ChatGPT on Linux. |
+| `./desk apps bambu on` | Use Bambu Studio’s own window buttons and drag area. |
+| `./desk apps bambu-scale auto` | Size text and controls for the active display at desktop launch. |
+| `./desk apps bambu-scale 1.30` | Set a fixed Flatpak scale between 1.00 and 2.00. |
+| `./desk apps browser on` | Send HTTP and HTTPS links directly to the selected browser. |
+
+**Zen and other browsers.** The taskbar follows your default browser. To select Zen, run `omarchy default browser zen`. Omarchy may install it if missing. If the browser still asks to become the default, try `browser on`. Desk removes only Omarchy’s web redirects from `~/.config/hyprland-mimeapps.list`. External links then bypass Omarchy’s existing-window focus helper. The status `external/default` means Desk does not manage this preference and found no redirect. Configure your account and workspace sync inside Zen.
+
+**Bambu Studio scale.** Quit the app and reopen it from the desktop menu. Auto mode reads the active monitor’s usable area, orientation and XWayland scaling at each launch. On a 1920 × 1200 screen at 150% with 40 logical pixels reserved, it selected 1.30. Bambu Studio 2.9.2.65 reported a 1216 × 784 pixel minimum. Bambu controls the internal layout and fixed-size icons. Relaunch to recalculate after changing monitors. If Hyprland is unavailable the fallback is 1.00.
+
+The scale option creates a user launcher under `~/.local/share/applications/` and a helper under `~/.local/share/omarchy-desk/apps/`. It preserves custom launchers and Flatpak overrides. Direct `flatpak run` commands still use Flatpak settings. To disable the Bambu tooltip fix, add `bambuTooltips = false,` to `~/.config/hypr/desk/options.lua`.
+
+App preferences survive Desk updates and removal. To remove them, use `off` for each setting before deleting the checkout. Scale and link records live in `~/.local/state/omarchy-desk/`. Repeat the scale command to refresh the launcher after a Flatpak upgrade.
+
 ## Per-app titlebars
 
 If an app draws its own window controls, right-click its running taskbar icon and switch on **Hide Omarchy titlebar**. This applies to every window with the same Hyprland class, including future windows. Switch it off to restore Omarchy’s defaults. The app’s own controls, terminal tabs and built-in exceptions stay intact.
 
 For the Linux ChatGPT app (class `chatgpt`), hiding the Omarchy titlebar also enables Desk’s native controls over the app’s top-right 96 × 36 logical pixels. They minimize, maximize or restore, and request a normal close. Fullscreen hides these controls. If an app update changes the layout, disable the override to restore the usual Omarchy titlebar.
+
+For Bambu Studio on XWayland (class `BambuStudio`), hiding the Omarchy titlebar lets Desk handle the three existing window buttons. Drag the free area between the toolbar and the buttons to move the window, or double-click to maximize or restore. Show the Omarchy bar again to turn this integration off.
 
 Agents and scripts can use the same setting. Get the exact, case-sensitive class with `hyprctl -j clients | jq -r '.[].class' | sort -u`. For example, to hide the extra bar for ChatGPT and verify the preference, run
 
@@ -110,6 +132,8 @@ Use `desk-titlebar show chatgpt` to restore defaults, `desk-titlebar toggle chat
 ## Options
 
 Edit `~/.config/hypr/desk/options.lua` after installation. Set individual flags to false to keep your own shortcuts, mouse behavior or borders. Window memory uses the memory flag. Touchpad changes are opt-in. Set `volumeDevice` to a keyboard name from `hyprctl devices` to use F7/F8 on that keyboard only. Leave it unset if you have working volume keys.
+
+If your keyboard sends plain F1–F12, set `mediaDevice` to its name for the full media row. In order, the keys control displays, emoji, brightness, keyboard light, mute, volume, microphone, playback, apps and screenshots. **Super + F1–F12** sends the original key. Set `launchDevice` if a separate device sends `XF86Launch2` for the apps key. Both options are off by default.
 
 In `~/.config/omarchy/shell.json`, change the existing widget entry to disable previews or the desktop menu individually.
 

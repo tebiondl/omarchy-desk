@@ -90,11 +90,33 @@ Desk usa los grupos de Hyprland para las terminales flotantes como Foot. Respeta
 | Super + R | Abrir el lanzador |
 | Alt + F4 | Cerrar la ventana activa |
 
+## Ajustes opcionales por aplicación
+
+Ejecuta `./desk apps` desde la carpeta del proyecto para consultar los ajustes. Activa solo los que quieras. Puedes sustituir `on` o `auto` por `off` para deshacer cada cambio. La instalación normal conserva tus preferencias y las aplicaciones que ya usas.
+
+| Comando | Efecto |
+| --- | --- |
+| `./desk apps chatgpt on` | Oculta la barra duplicada y habilita los botones de ChatGPT para Linux. |
+| `./desk apps bambu on` | Usa los botones y el área de arrastre de Bambu Studio. |
+| `./desk apps bambu-scale auto` | Ajusta el texto y los controles del Flatpak al abrirlo desde el escritorio. |
+| `./desk apps bambu-scale 1.30` | Fija un factor de escala entre 1.00 y 2.00. |
+| `./desk apps browser on` | Permite que el navegador elegido gestione directamente los enlaces HTTP y HTTPS. |
+
+**Zen y otros navegadores.** La barra sigue al navegador predeterminado. Para elegir Zen puedes ejecutar `omarchy default browser zen`, que puede instalarlo si falta. Si el navegador sigue pidiendo que lo establezcas como predeterminado, activa `browser`. Desk retira solo las redirecciones de Omarchy en `~/.config/hyprland-mimeapps.list`. Los enlaces externos dejan de usar la función de Omarchy que enfoca la ventana existente. El valor `external/default` indica que Desk no gestiona esa preferencia y no ha detectado la redirección. La cuenta y la sincronización de espacios se configuran dentro de Zen.
+
+**Escala de Bambu Studio.** Cierra la aplicación y vuelve a abrirla desde el menú. El modo automático consulta el área útil, la orientación y la escala de XWayland del monitor activo en cada inicio. En una pantalla de 1920 × 1200 al 150 % con 40 píxeles lógicos reservados, eligió 1.30. En Bambu Studio 2.9.2.65 el mínimo fue de 1216 × 784 píxeles. La distribución interna y los iconos de tamaño fijo dependen de Bambu. Para recalcular la escala al cambiar de monitor, vuelve a abrir la aplicación. Si Hyprland no responde, se usa 1.00.
+
+El ajuste instala un lanzador de usuario en `~/.local/share/applications/` y un programa auxiliar en `~/.local/share/omarchy-desk/apps/`. Respeta los lanzadores personalizados y las preferencias de Flatpak. Si usas `flatpak run` directamente, se aplican los valores de Flatpak. Para desactivar la corrección de etiquetas emergentes de Bambu, añade `bambuTooltips = false,` en `~/.config/hypr/desk/options.lua`.
+
+Estas preferencias se conservan al actualizar o desinstalar Desk. Para retirarlas, usa `off` en cada ajuste antes de borrar la carpeta del proyecto. Los registros de escala y enlaces quedan en `~/.local/state/omarchy-desk/`. Si cambias de versión del Flatpak, puedes regenerar el lanzador repitiendo el comando de escala.
+
 ## Barra de título por aplicación
 
 Si una aplicación ya incluye sus propios controles, haz clic derecho en su icono de la barra de tareas con la aplicación abierta y activa **Ocultar barra de Omarchy**. Se aplica a todas sus ventanas actuales y futuras con la misma clase. Desactívalo para recuperar el comportamiento habitual de Omarchy. La barra propia de la aplicación y las pestañas de terminal se conservan.
 
 En ChatGPT para Linux (clase `chatgpt`), al ocultar la barra de Omarchy, el módulo nativo de Desk coloca tres botones sobre los controles de la aplicación. Ocupan 96 × 36 píxeles lógicos y permiten minimizar, maximizar o restaurar y solicitar el cierre normal. Se ocultan en pantalla completa. Si una actualización cambia la posición de los botones, desactiva la opción para volver a la barra de Omarchy.
+
+En Bambu Studio con XWayland (clase `BambuStudio`), al ocultar la barra de Omarchy, Desk gestiona los tres botones propios de la ventana. Arrastra la zona libre entre las herramientas y los botones para moverla. Haz doble clic ahí para maximizar o restaurar. Si vuelves a mostrar la barra de Omarchy, se desactiva esta integración.
 
 También puedes pedírselo a un agente. Por ejemplo, «Oculta la barra de Omarchy para ChatGPT con desk-titlebar». Para ver las clases exactas de las ventanas abiertas, usa `hyprctl -j clients | jq -r '.[].class' | sort -u`. Se distinguen mayúsculas y minúsculas.
 
@@ -111,6 +133,8 @@ El instalador coloca el comando en `~/.local/share/omarchy-desk/bin/desk-titleba
 ## Personalización y mantenimiento
 
 Edita `~/.config/hypr/desk/options.lua` para cambiar los atajos, la memoria de ventanas, el foco por clic o los bordes. El panel táctil y las teclas de volumen son opcionales. Para usar F7 y F8 en un teclado concreto, asigna a `volumeDevice` el nombre que muestra `hyprctl devices`. Si ya funcionan, deja ese valor sin definir.
+
+Si tu teclado envía F1–F12 en lugar de teclas multimedia, puedes asignar su nombre a `mediaDevice` para activar toda la fila. En orden, controla las pantallas, los emojis, el brillo, la luz del teclado, el sonido, el volumen, el micrófono, la reproducción, las aplicaciones y las capturas. **Super + F1–F12** envía la tecla original. Si el botón de aplicaciones aparece en otro dispositivo como `XF86Launch2`, indica su nombre en `launchDevice`. Ambas opciones vienen desactivadas.
 
 Puedes desactivar por separado las vistas previas y el menú editando la entrada de la barra en `~/.config/omarchy/shell.json`.
 

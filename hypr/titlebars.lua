@@ -6,6 +6,17 @@ local hidden = {}
 
 hl.window_rule({name="desk-hide-titlebar", match={tag=tag}, ["hyprbars:no_bar"]=true})
 
+-- Bambu's GTK tooltips have the executable name as their initial title.
+-- Clear Omarchy's floating-window size and cascade position for these popups.
+local options = package.loaded["hypr.desk.options"] or {}
+if options.bambuTooltips ~= false then
+  hl.window_rule({
+    name="desk-bambu-tooltip",
+    match={xwayland=true, initial_class="^BambuStudio$", initial_title="^bambu-studio$", modal=false},
+    size="", move="", no_anim=true, ["hyprbars:no_bar"]=true,
+  })
+end
+
 local function apply(w)
   if not w or not w.mapped then return end
   local hide = hidden[w.class] == true

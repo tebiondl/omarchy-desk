@@ -66,8 +66,4 @@ end
 if options.touchpad then
   hl.config({input = {touchpad = {natural_scroll=true, clickfinger_behavior=false}}})
 end
-if type(options.volumeDevice) == "string" and options.volumeDevice ~= "" then
-  local device = {inclusive=true, list={options.volumeDevice}}
-  o.bind("F7", "Volume down", {audio="lower"}, {device=device,locked=true,repeating=true})
-  o.bind("F8", "Volume up", {audio="raise"}, {device=device,locked=true,repeating=true})
-end
+require("hypr.desk.media")

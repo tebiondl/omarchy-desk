@@ -12,6 +12,7 @@ test:
 	  mkdir -p "$$tmp/.config/omarchy-desk"; HOME="$$tmp" DESK_TEST_HOME="$$tmp" lua tests/titlebars.lua; \
 	  mkdir -p "$$tmp/.local/share/omarchy-desk/pixel-shift"; HOME="$$tmp" lua tests/shift.lua
 	lua tests/terminals.lua
+	lua tests/media.lua
 	python3 -m unittest discover -s tests -v
 	bash -n scripts/omarchy-hyprland-window-minimize
 	bash -n scripts/post-update

@@ -4,12 +4,28 @@
 #include <numbers>
 
 namespace desk::caption {
-enum class Button { none, minimize, maximize, close };
+enum class Button { none, minimize, maximize, close, drag };
 constexpr int width = 96, height = 36;
 
 constexpr Button hit(double x, double y) {
     if (x < 0 || y < 0 || x >= width || y >= height) return Button::none;
     return x < 32 ? Button::minimize : x < 64 ? Button::maximize : Button::close;
+}
+
+// Bambu Studio's GTK header uses three 30-unit cells inset two units
+// from the right. XWayland reports the GTK minimum size in device pixels.
+constexpr Button bambuHit(double x, double y, double windowWidth, double surfaceScale,
+                          double minWidth, double minHeight) {
+    if (surfaceScale <= 0 || minWidth < 999 || minHeight < 599) return Button::none;
+    const int gtkScale = minWidth >= 1999 && minHeight >= 1199 ? 2 : 1;
+    const double factor = surfaceScale / gtkScale;
+    const double right = (windowWidth - x) * factor;
+    // Leave the left toolbar (File, Save, Undo, Redo) and the edge grips alone.
+    if (y * factor < 1 || y * factor >= 28 || x * factor < 270 || right < 2) return Button::none;
+    if (right < 32) return Button::close;
+    if (right < 62) return Button::maximize;
+    if (right < 92) return Button::minimize;
+    return Button::drag;
 }
 
 inline void paint(cairo_t* c, Button hot, bool maximized, double radius) {

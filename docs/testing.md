@@ -45,6 +45,8 @@ Open two instances of an app with Omarchy titlebars. Right-click a running task 
 
 With a disposable Linux ChatGPT profile, hide the Omarchy titlebar and verify all three corner buttons. Maximize and restore, minimize and return from the taskbar, then press close and release outside. Confirm the window stays open. Press and release on close to request a normal shutdown. Check fullscreen, dialogs and disabling the override.
 
+With the Bambu Studio Flatpak on XWayland, hide the Omarchy titlebar. Check the three native buttons, including canceling a close by releasing outside. Drag the blank header, check for flicker and double-click to maximize and restore. Verify File, Save, Undo, the navigation tabs and dialogs still receive normal input. Hover over Preview and Calibration in both maximized and restored windows. Each tooltip should fit its label, appear near the pointer and disappear when the pointer leaves. The main window should retain focus. Repeat at GTK scales 1 and 2 on a display large enough for each minimum size. Show the Omarchy titlebar again and check that Desk releases the client controls.
+
 
 ## Live OLED checks
 
@@ -62,3 +64,9 @@ Use a disposable Omarchy login with a matching Hyprland package and headers. Sav
 6. Move and resize the main app window, close and reopen. Repeat with a smaller screen and verify the titlebar is reachable. Secondary windows should retain their own geometry.
 7. Open the desktop menu on each monitor and near screen corners. Try Escape, outside clicks, two consecutive folder creations, opening a terminal and the settings actions.
 8. Change an unrelated shell setting, run `./desk update`, restore all minimized windows and run `./desk uninstall`. Log back in and verify the previous layout, dock and unrelated setting survived.
+
+## Optional app settings
+
+1. Check `./desk apps` in a fresh account and toggle each titlebar preset independently. Check the taskbar menu reflects each choice.
+2. With Zen selected in Omarchy, enable `./desk apps browser on`. Verify `omarchy-cmd-default-browser` and `xdg-mime query default x-scheme-handler/https` agree. Turn it off and compare the original MIME file.
+3. Enable `./desk apps bambu-scale auto` and open Bambu Studio from the desktop. On a 1920 × 1200 display at 150% with unscaled XWayland and a 40-unit bottom bar, expect GDK_SCALE=1 and GDK_DPI_SCALE=1.30. Check Device and Prepare, maximize and restore, and test file forwarding from Folio. Repeat with a fixed factor and then disable scaling. Confirm the original Flatpak launcher and any prior overrides remain intact.

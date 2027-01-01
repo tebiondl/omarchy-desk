@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Choose the GTK scale for a single Bambu Studio Flatpak launch."""
+import json
+import math
+import os
+import subprocess
+import sys
+
+
+def scale_for(monitor, zero_scaling):
+    scale = monitor["scale"]
+    width, height = monitor["width"], monitor["height"]
+    if monitor.get("transform", 0) % 2:
+        width, height = height, width
+    left, top, right, bottom = monitor.get("reserved", [0] * 4)
+    # XWayland clients use physical pixels only with force_zero_scaling.
+    factor = scale if zero_scaling else 1
+    width = (width / scale - left - right) * factor
+    height = (height / scale - top - bottom) * factor
+    # Allow for Device's button row and the default restored window.
+    # At 1920x1140, 1.30 fits both, 1.33 scrolls and 1.40 forces a resize.
+    limit = min(factor, width / 1470, height / 850, 2)
+    return max(1, math.floor(limit * 20) / 20)
+
+
+def current_scale():
+    def get(*args):
+        return json.loads(subprocess.check_output(["hyprctl", "-j", *args],
+                                                  stderr=subprocess.DEVNULL, timeout=2))
+    try:
+        monitors = get("monitors")
+        active = next(m for m in monitors if m["focused"])
+        option = get("getoption", "xwayland:force_zero_scaling")
+        return scale_for(active, option.get("bool", option.get("int", 0)))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, StopIteration,
+            ArithmeticError, subprocess.SubprocessError):
+        return 1.0
+
+
+if __name__ == "__main__":
+    setting, *args = sys.argv[1:]
+    dpi = current_scale() if setting == "auto" else float(setting)
+    os.execvp("flatpak", ["flatpak", "run", "--env=GDK_SCALE=1",
+                          f"--env=GDK_DPI_SCALE={dpi:.2f}", *args])

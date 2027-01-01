@@ -8,11 +8,11 @@ local function write(data)
 end
 
 local windows = {{class="chatgpt", mapped=true}, {class="chatgpt-extra", mapped=true}}
-local handlers = {}
+local handlers, rules = {}, {}
 o = {has_tag=function(w,tag) return w.tag == tag end}
 hl = {
   plugin={hyprbars=true},
-  window_rule=function(r) assert(r.match.tag=="desk-hide-titlebar" and r["hyprbars:no_bar"]) end,
+  window_rule=function(r) rules[r.name]=r end,
   get_windows=function() return windows end,
   on=function(event,fn) handlers[event]=fn end,
   dsp={window={tag=function(args) return args end}},
@@ -20,6 +20,11 @@ hl = {
 }
 write("chatgpt\n")
 dofile("hypr/titlebars.lua")
+local bar, tip = rules["desk-hide-titlebar"], rules["desk-bambu-tooltip"]
+assert(bar.match.tag=="desk-hide-titlebar" and bar["hyprbars:no_bar"])
+assert(tip.match.xwayland and tip.match.modal==false)
+assert(tip.match.initial_class=="^BambuStudio$" and tip.match.initial_title=="^bambu-studio$")
+assert(tip.size=="" and tip.move=="" and tip.no_anim and tip["hyprbars:no_bar"])
 assert(windows[1].tag and not windows[2].tag)
 windows[3] = {class="chatgpt", mapped=true}
 handlers["window.open"](windows[3])
@@ -34,3 +39,7 @@ write("")
 o.desk_refresh_titlebars()
 assert(not windows[1].tag and not windows[3].tag)
 print("Titlebar overrides, class changes and live reset OK")
+rules, o.desk_refresh_titlebars = {}, nil
+package.loaded["hypr.desk.options"] = {bambuTooltips=false}
+dofile("hypr/titlebars.lua")
+assert(not rules["desk-bambu-tooltip"] and rules["desk-hide-titlebar"])

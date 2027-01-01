@@ -34,6 +34,14 @@ cmp "$tmp/baseline/hypr/hyprland.lua" "$tmp/.config/hypr/hyprland.lua"
 test -s "$tmp/.config/hypr/desk/terminals.lua"
 test -s "$tmp/.config/hypr/desk/titlebars.lua"
 test -x "$tmp/.local/share/omarchy-desk/bin/desk-titlebar"
+test -x "$tmp/.local/share/omarchy-desk/src/scripts/desk-bambu"
+test -f "$tmp/.config/hypr/desk/media.lua"
+test ! -f "$tmp/.local/share/applications/com.bambulab.BambuStudio.desktop"
+test ! -f "$tmp/.config/omarchy-desk/hidden-titlebars"
+cp "$OMARCHY_PATH/config/hyprland-mimeapps.list" "$tmp/.config/"
+./desk apps browser on
+if grep -q '^x-scheme-handler/http=' "$tmp/.config/hyprland-mimeapps.list"; then exit 1; fi
+cp "$OMARCHY_PATH/config/hyprland-mimeapps.list" "$tmp/.config/"
 test -s "$tmp/.local/share/omarchy-desk/src/native/terminal_tabs.hpp"
 test -s "$tmp/.local/share/omarchy-desk/src/native/stacking.hpp"
 test -s "$tmp/.local/share/omarchy-desk/src/native/chat_controls.hpp"
@@ -50,6 +58,10 @@ cp "$tmp/baseline/hypr/hyprland.lua" "$tmp/.config/hypr/"
 cp "$tmp/baseline/omarchy/shell.json" "$tmp/.config/omarchy/"
 rm -f -- "$tmp/.config/omarchy/plugins/desk.taskbar/Safe.js"
 "$tmp/.config/omarchy/hooks/post-update.d/85-omarchy-desk"
+if grep -q '^x-scheme-handler/http=' "$tmp/.config/hyprland-mimeapps.list"; then exit 1; fi
+./desk apps browser off
+cmp "$OMARCHY_PATH/config/hyprland-mimeapps.list" "$tmp/.config/hyprland-mimeapps.list"
+mv "$tmp/.config/hyprland-mimeapps.list" "$tmp/verified-mimeapps.list"
 ./desk doctor
 ./desk pixel-shift on
 ./desk uninstall

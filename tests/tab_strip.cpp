@@ -12,6 +12,18 @@ int main() {
     static_assert(hit(64, 0) == Button::close && hit(95.99, 35.99) == Button::close);
     static_assert(hit(-1, 18) == Button::none && hit(96, 18) == Button::none);
     static_assert(hit(80, 36) == Button::none && hit(80, -1) == Button::none);
+    using desk::caption::bambuHit;
+    // 150% XWayland output with Bambu's single- and double-scale GTK layouts.
+    static_assert(bambuHit(809,10,820,1.5,1064,686)==Button::close);
+    static_assert(bambuHit(789,10,820,1.5,1064,686)==Button::maximize);
+    static_assert(bambuHit(769,10,820,1.5,1064,686)==Button::minimize);
+    static_assert(bambuHit(798,19,820,1.5,2000,1200)==Button::close);
+    static_assert(bambuHit(758,19,820,1.5,2000,1200)==Button::maximize);
+    static_assert(bambuHit(718,19,820,1.5,2000,1200)==Button::minimize);
+    static_assert(bambuHit(400,10,820,1.5,1064,686)==Button::drag);
+    static_assert(bambuHit(130,10,820,1.5,1064,686)==Button::none);
+    static_assert(bambuHit(809,25,820,1.5,1064,686)==Button::none);
+    static_assert(bambuHit(809,10,820,1.5,440,260)==Button::none);
     StripLayout l(820, 28, 3, 1);
     assert(l.hit(110,15).action == Action::select);
     assert(l.hit(6+l.width-15,15).action == Action::close);
