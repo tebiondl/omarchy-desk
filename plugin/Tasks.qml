@@ -86,7 +86,7 @@ BarWidget {
       const item = {key:key, win:win, mini:mini}
       // Track group membership directly in this QML binding, including a
       // detach that changes neither the window count nor the focused app.
-      if (key === "omarchy-terminal") item.ipc = win.lastIpcObject
+      if (key === "omarchy-terminal" || key === "folio") item.ipc = win.lastIpcObject
       if (idx < 0) others.push(item)
       else groups[idx].push(item)
     }
@@ -326,6 +326,8 @@ BarWidget {
           if (event.button === Qt.RightButton) { tile.showTitlebarMenu(); return }
           titlebars.close()
           if (event.button === Qt.MiddleButton) root.closeWindow(tile.task)
+          else if (tile.task.key === "folio" && (event.modifiers & Qt.ShiftModifier))
+            root.bar.run("omarchy-launch-files")
           else if (tile.task.key === "omarchy-terminal" && (event.modifiers & Qt.ShiftModifier))
             root.bar.run("omarchy-launch-terminal")
           else root.activate(tile.task)

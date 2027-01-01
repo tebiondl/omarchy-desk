@@ -41,6 +41,14 @@ Si ya tienes una barra de tareas personalizada, usa su identificador de la secci
 
 Guarda tu trabajo. La barra puede reaccionar al cambiar sus archivos. Cierra la sesión y vuelve a entrar para cargar todos los componentes. El instalador conserva la configuración anterior y deja intactos los archivos de `/usr/share`.
 
+## Pestañas de carpetas en Folio
+
+Pulsa **Super + E**, haz **Mayús + clic en Archivos** en la barra de tareas o pulsa **+** en Folio. Cada ventana nueva de Folio se añade como pestaña al final de la última ventana de Archivos que usaste. Al entrar en una carpeta dentro de Folio, se actualiza la pestaña actual. Cada ventana ocupa un solo botón en la barra de tareas.
+
+Arrastra una pestaña en horizontal para reordenarla. Para separarla, sácala más de **20 píxeles lógicos** de la barra. Para volver a unirla, suéltala en la barra de pestañas de otra ventana de Folio. Arrastra el espacio vacío para mover la ventana entera. Cada **×** cierra solo su pestaña. Las vistas previas, los diálogos de abrir o guardar y las terminales se mantienen separados.
+
+Puedes desactivar las pestañas de carpetas con `fileTabs = false` en `~/.config/hypr/desk/options.lua` sin afectar a la terminal.
+
 ## Pestañas de terminal
 
 Pulsa **Super + Intro** o **Mayús + clic en el icono de la terminal** para abrir una sesión. La primera ventana se centra sobre el panel salvo que tenga una posición guardada. Las siguientes sesiones se añaden al final de la última ventana que usaste de esa aplicación, aunque esté minimizada o en otro escritorio.
@@ -80,6 +88,8 @@ Desk usa los grupos de Hyprland para las terminales flotantes como Foot. Respeta
 
 Si una aplicación ya incluye sus propios controles, haz clic derecho en su icono de la barra de tareas con la aplicación abierta y activa **Ocultar barra de Omarchy**. Se aplica a todas sus ventanas actuales y futuras con la misma clase. Desactívalo para recuperar el comportamiento habitual de Omarchy. La barra propia de la aplicación y las pestañas de terminal se conservan.
 
+En ChatGPT para Linux (clase `chatgpt`), al ocultar la barra de Omarchy, el módulo nativo de Desk coloca tres botones sobre los controles de la aplicación. Ocupan 96 × 36 píxeles lógicos y permiten minimizar, maximizar o restaurar y solicitar el cierre normal. Se ocultan en pantalla completa. Si una actualización cambia la posición de los botones, desactiva la opción para volver a la barra de Omarchy.
+
 También puedes pedírselo a un agente. Por ejemplo, «Oculta la barra de Omarchy para ChatGPT con desk-titlebar». Para ver las clases exactas de las ventanas abiertas, usa `hyprctl -j clients | jq -r '.[].class' | sort -u`. Se distinguen mayúsculas y minúsculas.
 
 | Comando | Resultado |
@@ -106,7 +116,7 @@ Con el desplazamiento global desactivado, Desk en Omarchy 4.6 atenúa el conteni
 
 Para desactivarlo, añade `"oledCare": false` a la entrada existente. Desk conserva los tiempos de salvapantallas y bloqueo. Estas medidas no eliminan el riesgo de desgaste del panel OLED.
 
-Tras actualizar la copia del proyecto, ejecuta `./desk update`. Al actualizar Omarchy, un hook vuelve a compilar el módulo localmente, verifica la configuración e intenta recuperar archivos ausentes o restablecidos de fábrica. Si cambia la interfaz de Hyprland o el código de Omarchy, puede ser necesario adaptar Desk. Sin un módulo nativo compatible quedan desactivados el ajuste a los bordes, las pestañas de terminal y la corrección del orden de las ventanas. Consulta `~/.local/state/omarchy-desk/post-update.log` y ejecuta `./desk doctor`. Si tienes otro hook que comprueba el identificador de una barra anterior, puede avisarte del cambio.
+Tras actualizar la copia del proyecto, ejecuta `./desk update`. Al actualizar Omarchy, un hook vuelve a compilar el módulo localmente, verifica la configuración e intenta recuperar archivos ausentes o restablecidos de fábrica. Si cambia la interfaz de Hyprland o el código de Omarchy, puede ser necesario adaptar Desk. Sin un módulo nativo compatible quedan desactivados el ajuste a los bordes, las pestañas de carpetas y terminal y la corrección del orden de las ventanas. Consulta `~/.local/state/omarchy-desk/post-update.log` y ejecuta `./desk doctor`. Si tienes otro hook que comprueba el identificador de una barra anterior, puede avisarte del cambio.
 
 Para desinstalar, recupera antes las ventanas minimizadas, ejecuta `./desk uninstall` y vuelve a iniciar sesión. Se conservan las ediciones ajenas a Desk cuando se pueden combinar y los archivos propios que hayas modificado. Si ya no tienes la carpeta del proyecto, puedes ejecutar `~/.local/share/omarchy-desk/src/desk uninstall`.
 

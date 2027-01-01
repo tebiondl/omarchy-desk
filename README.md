@@ -20,6 +20,14 @@ The [Hyprland screen shader](https://wiki.hypr.land/0.57.0/configuring/core/conf
 
 The command adds a marked import to `~/.config/hypr/hyprland.lua`, installs `~/.config/hypr/desk-oled.lua` and nine shaders under `~/.local/share/omarchy-desk/pixel-shift/`, and saves a receipt and original config in `~/.local/state/omarchy-desk/pixel-shift.json`. If an Omarchy reset removes the import, run `./desk pixel-shift on` again. The status command reports the live setting only when Hyprland IPC is available.
 
+## Folder tabs in Folio
+
+Use **Super + E**, **Shift-click Files** on the taskbar or click **+** in a Folio window. New Folio windows open as tabs at the right end of the last used Folio window. Following a folder inside Folio updates the current tab. Each window has one taskbar button.
+
+Drag a tab sideways to reorder it. Pull it more than **20 logical pixels** past the strip to detach it, then drop the tab on another Folio strip to rejoin. Drag empty space to move the whole window. Each **×** closes just its tab. Previews, file pickers and terminals stay separate.
+
+Set `fileTabs = false` in `~/.config/hypr/desk/options.lua` to disable folder tabs independently of terminal tabs.
+
 ## Terminal tabs
 
 Press **Super + Enter** or **Shift-click the terminal button** to open a shell. The first window opens centered above the panel unless a saved position takes precedence. Later launches append a tab to the last focused window of the same terminal app, even if it is minimized or on another workspace.
@@ -82,6 +90,8 @@ Desk recognizes the earlier edge-halves loader and pauses it while installed. Ex
 
 If an app draws its own window controls, right-click its running taskbar icon and switch on **Hide Omarchy titlebar**. This applies to every window with the same Hyprland class, including future windows. Switch it off to restore Omarchy’s defaults. The app’s own controls, terminal tabs and built-in exceptions stay intact.
 
+For the Linux ChatGPT app (class `chatgpt`), hiding the Omarchy titlebar also enables Desk’s native controls over the app’s top-right 96 × 36 logical pixels. They minimize, maximize or restore, and request a normal close. Fullscreen hides these controls. If an app update changes the layout, disable the override to restore the usual Omarchy titlebar.
+
 Agents and scripts can use the same setting. Get the exact, case-sensitive class with `hyprctl -j clients | jq -r '.[].class' | sort -u`. For example, to hide the extra bar for ChatGPT and verify the preference, run
 
 ~~~sh
@@ -115,7 +125,7 @@ To disable this feature, add `"oledCare": false` to the existing widget entry. D
 | `./desk doctor` | Check dependencies, installed files, integration points and Hyprland configuration |
 | `./desk uninstall` | Remove managed files and undo the integration |
 
-After updating the checkout yourself, run `./desk update`. After Omarchy updates, the post-update hook recompiles the native plugin from a private local source copy, checks the configuration and can reapply Desk to missing or factory-reset files. Review `~/.local/state/omarchy-desk/post-update.log` if it reports an error. Future changes to Hyprland's ABI, Omarchy's Lua modules or the shell can require a source update. Without a matching native module, snapping, terminal tabs and the window stacking fix are unavailable.
+After updating the checkout yourself, run `./desk update`. After Omarchy updates, the post-update hook recompiles the native plugin from a private local source copy, checks the configuration and can reapply Desk to missing or factory-reset files. Review `~/.local/state/omarchy-desk/post-update.log` if it reports an error. Future changes to Hyprland's ABI, Omarchy's Lua modules or the shell can require a source update. Without a matching native module, snapping, folder and terminal tabs, and the window stacking fix are unavailable.
 
 Desk inserts marked Lua blocks, edits the bar and dock settings, and sets the default workspace layout. It uses `~/.config/hypr/desk`, `~/.config/omarchy/plugins/desk.taskbar`, `~/.config/omarchy/hooks/post-update.d/85-omarchy-desk` and `~/.local/share/omarchy-desk`. The setup module reads the installed workspace code and skips the one automatic unmaximize call in memory. A changed upstream pattern stops installation. Packaged files under `/usr/share` stay untouched.
 

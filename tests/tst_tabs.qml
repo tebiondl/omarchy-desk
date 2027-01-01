@@ -37,6 +37,20 @@ TestCase {
     b.win.lastIpcObject.grouped=["0x2"]
     compare(Safe.collapseTabs([a,b,c,d]),[a,b,c])
   }
+  function test_separateFolderAndTerminalGroups() {
+    const term = tab(1,true,["0x1","0x2"])
+    const other = tab(2,false,["0x1","0x2"])
+    const a = tab(3,false,["0x3","0x4"])
+    const b = tab(4,true,[])
+    for (const folder of [a,b]) {
+      folder.key = "folio"
+      folder.win.lastIpcObject.tags = ["desk-files*"]
+    }
+    const items = [a,term,b,other]
+    compare(Safe.collapseTabs(items),[b,term])
+    a.win.lastIpcObject.grouped = ["0x3"]
+    compare(Safe.collapseTabs(items),[a,term,b])
+  }
   function test_unmanaged() {
     const group = ["0x1", "0x2"]
     const items = [tab(1, false, group), tab(0, true, group)]

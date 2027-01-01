@@ -53,7 +53,7 @@ struct StripLayout {
     }
 };
 
-inline void paintStrip(cairo_t* c, const StripLayout& l, const std::vector<std::string>& labels, int active, bool maximized = false, double radius = 8, double slide = -1) {
+inline void paintStrip(cairo_t* c, const StripLayout& l, const std::vector<std::string>& labels, int active, bool maximized = false, double radius = 8, double slide = -1, bool folders = false) {
     auto color = [&](int rgb) {
         cairo_set_source_rgb(c, (rgb >> 16) / 255., ((rgb >> 8) & 255) / 255., (rgb & 255) / 255.);
     };
@@ -108,10 +108,24 @@ inline void paintStrip(cairo_t* c, const StripLayout& l, const std::vector<std::
         }
         cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);
         cairo_set_line_width(c,1.5);
-        color(current ? 0x92b9ff : 0x8e9abb);
-        line(x+12,cy-4,x+16,cy);
-        line(x+16,cy,x+12,cy+4);
-        line(x+18,cy+4,x+23,cy+4);
+        if (folders) {
+            color(current ? 0xffcf79 : 0xbea373);
+            cairo_move_to(c,x+11,cy-5);
+            cairo_line_to(c,x+16,cy-5);
+            cairo_line_to(c,x+18,cy-3);
+            cairo_line_to(c,x+24,cy-3);
+            cairo_line_to(c,x+24,cy+5);
+            cairo_line_to(c,x+11,cy+5);
+            cairo_close_path(c);
+            cairo_fill(c);
+            color(current ? 0xbc8740 : 0x8c7553);
+            line(x+12,cy-1,x+23,cy-1);
+        } else {
+            color(current ? 0x92b9ff : 0x8e9abb);
+            line(x+12,cy-4,x+16,cy);
+            line(x+16,cy,x+12,cy+4);
+            line(x+18,cy+4,x+23,cy+4);
+        }
         if (l.width < 70) continue;
         color(current ? 0xf3f5ff : 0xb5bdd6);
         pango_layout_set_width(text, int((l.width-59) * PANGO_SCALE));

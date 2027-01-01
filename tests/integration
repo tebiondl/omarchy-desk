@@ -36,6 +36,8 @@ test -s "$tmp/.config/hypr/desk/titlebars.lua"
 test -x "$tmp/.local/share/omarchy-desk/bin/desk-titlebar"
 test -s "$tmp/.local/share/omarchy-desk/src/native/terminal_tabs.hpp"
 test -s "$tmp/.local/share/omarchy-desk/src/native/stacking.hpp"
+test -s "$tmp/.local/share/omarchy-desk/src/native/chat_controls.hpp"
+test -s "$tmp/.local/share/omarchy-desk/src/native/caption.hpp"
 test -s "$tmp/.local/share/omarchy-desk/src/native/tab_strip.hpp"
 # Verify the rule even when --verify-config skips loading native plugins.
 cp "$tmp/.config/hypr/hyprland.lua" "$tmp/verify-tabs.lua"

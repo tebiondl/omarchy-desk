@@ -1,6 +1,6 @@
 -- Minimal compositor model. Only a fresh map can trigger automatic grouping.
 local windows, handlers, active, rule = {}, {}, nil, nil
-local closeRule
+local closeRule, fileRule
 local function command(op)
   return function(args) return {op=op, window=args.window, args=args} end
 end
@@ -16,7 +16,8 @@ o = {has_tag=function(w,tag) return w.tags[tag] == true end}
 hl = {
   on=function(name, fn) handlers[name]=fn end,
   window_rule=function(r)
-    if r.match.class then rule=r end
+    if r.tag=="+desk-terminal" then rule=r end
+    if r.tag=="+desk-files" then fileRule=r end
     if r.no_anim then closeRule=r end
   end,
   plugin={hyprbars=true, desk_tabs={settle=function(w)
@@ -60,9 +61,10 @@ hl = {
 }
 dofile("hypr/terminals.lua")
 assert(rule.match.modal==false and rule.group=="barred" and rule.tag=="+desk-terminal")
+assert(fileRule.match.class==[[^(folio|org\.omarchy\.folio)$]] and fileRule.match.modal==false and fileRule.group=="barred")
 local function open(class, tag, ws)
   local w={class=class, address=tostring(#windows+1), floating=true, mapped=true,
-    at={x=338,y=216}, workspace={id=ws or 1}, tags={["omarchy-mode-opened"]=true,["omarchy-titlebar"]=true,["desk-terminal"]=tag,["omarchy-floating-workspace"]=true},
+    at={x=338,y=216}, workspace={id=ws or 1}, tags={["omarchy-mode-opened"]=true,["omarchy-titlebar"]=true,["desk-terminal"]=tag==true,["desk-files"]=tag=="files",["omarchy-floating-workspace"]=true},
     focus_history_id=#windows, fullscreen=0}
   table.insert(windows,w)
   active=w
@@ -128,4 +130,19 @@ local tui=open("TUI.float",false)
 table.insert(members,tui)
 kitty.group.size=2
 assert(not closing(kitty) and not closing(tui))
-print("Terminal tabs, close animations, detach, focus selection and minimized recovery OK")
+local docs=open("folio","files")
+local projects=open("folio","files")
+assert(docs.group==projects.group and projects.group.size==2 and projects.settled)
+assert(docs.tags["desk-tab-frame"] and projects.tags["desk-tab-frame"])
+assert(projects.group~=group and closing(docs) and not o.has_tag(first,closeRule.match.tag))
+assert(not open("folio-chooser",false).group and not open("folio-preview",false).group)
+assert(not open("folio",false).group)
+local alternate=open("org.omarchy.folio","files")
+assert(alternate.group.size==1 and alternate.group~=projects.group)
+for _,enabled in ipairs({"terminalTabs","fileTabs"}) do
+  package.loaded["hypr.desk.options"]={terminalTabs=false,fileTabs=false,[enabled]=true}
+  rule,fileRule=nil,nil
+  dofile("hypr/terminals.lua")
+  assert((rule~=nil)==(enabled=="terminalTabs") and (fileRule~=nil)==(enabled=="fileTabs"))
+end
+print("Terminal and folder groups, close animations, detach, focus selection and minimized recovery OK")

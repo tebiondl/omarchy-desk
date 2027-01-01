@@ -7,13 +7,14 @@ function plain(value) {
 function collapseTabs(tasks) {
   const byAddress = new Map()
   const metadata = tasks.map(task => {
-    if (task.key !== "omarchy-terminal" || !task.win) return null
+    if (!task.win || (task.key !== "omarchy-terminal" && task.key !== "folio")) return null
+    const tag = task.key === "folio" ? "desk-files" : "desk-terminal"
     const data = task.ipc ?? task.win.lastIpcObject
     const id = String(task.win.address || data?.address || "").replace(/^0x/,"")
     const members = data?.grouped
-    if (members?.length > 1 && data.tags?.some(t => /^desk-terminal\*?$/.test(t))) {
+    if (members?.length > 1 && data.tags?.some(t => t === tag || t === tag + "*")) {
       const ids = Array.from(members, m => String(m).replace(/^0x/,"")).sort()
-      for (const member of ids) byAddress.set(member,ids[0])
+      for (const member of ids) byAddress.set(task.key + ":" + member,ids[0])
     }
     return {id:id, rank:task.win.wayland?.activated ? -1 :
       data?.focusHistoryID >= 0 ? data.focusHistoryID : Infinity}
@@ -22,7 +23,7 @@ function collapseTabs(tasks) {
   const result = []
   tasks.forEach((task,i) => {
     const meta = metadata[i]
-    const key = meta && byAddress.get(meta.id)
+    const key = meta && byAddress.get(task.key + ":" + meta.id)
     if (!key) {
       result.push(task)
       return

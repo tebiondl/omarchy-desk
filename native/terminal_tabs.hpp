@@ -43,17 +43,21 @@ inline void endSlide() {
     if (sliding && tab && tab->mapped()) g_pHyprRenderer->damageWindow(tab);
 }
 
-inline bool terminal(const PHLWINDOW& w) {
+inline bool tabWindow(const PHLWINDOW& w) {
     return w && w->mapped() && w->m_ruleApplicator &&
-           w->m_ruleApplicator->m_tagKeeper.isTagged("desk-terminal");
+           (w->m_ruleApplicator->m_tagKeeper.isTagged("desk-terminal") ||
+            w->m_ruleApplicator->m_tagKeeper.isTagged("desk-files"));
 }
 
 inline CBox barBox(const PHLWINDOW& w) {
-    if (!terminal(w) || !w->isFloating() || w->onSpecialWorkspace() ||
+    if (!tabWindow(w) || !w->isFloating() || w->onSpecialWorkspace() ||
         Fullscreen::controller()->getFullscreenModes(w).internal == Fullscreen::FSMODE_FULLSCREEN) return {};
     const auto group = w->grouping().group();
     if (!group || !group->size() || group->current() != w ||
-        !std::ranges::all_of(group->windows(), [](const auto& member) { return terminal(member.lock()); })) return {};
+        !std::ranges::all_of(group->windows(), [&](const auto& member) {
+            const auto other = member.lock();
+            return tabWindow(other) && other->metadata().appID() == w->metadata().appID();
+        })) return {};
     auto bar = w->presentation().decoration(DECORATION_GROUPBAR);
     if (!bar) return {};
     auto box = g_pDecorationPositioner->getWindowDecorationBox(bar.get());
@@ -81,12 +85,12 @@ inline void guardDrop() {
     const auto p = g_pInputManager->getMouseCoordsInternal();
     const auto dest = Desktop::viewState()->hitTest().windowAt(p, Desktop::View::ALLOW_FLOATING |
         Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS, source);
-    if (!dest || (!terminal(source) && !terminal(dest))) return;
+    if (!dest || (!tabWindow(source) && !tabWindow(dest))) return;
     const auto group = dest->grouping().group();
     if (!group || group->locked()) return;
     const auto from = source->grouping().group();
     // A detached tab and a lone tab both move as one-member groups.
-    if (source == draggedTab.lock() && terminal(source) && from && from->size() == 1 &&
+    if (source == draggedTab.lock() && tabWindow(source) && from && from->size() == 1 &&
         source->metadata().appID() == dest->metadata().appID() && barBox(dest).containsPoint(p))
         return;
 
@@ -172,7 +176,8 @@ inline void drawStrip(Event::SRenderStageEvent e) {
         auto surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, box.w, box.h);
         auto c = cairo_create(surface);
         cairo_scale(c, box.w / layout.right, box.h / layout.height);
-        paintStrip(c, layout, saved.labels, active, maximized, radius, slide);
+        paintStrip(c, layout, saved.labels, active, maximized, radius, slide,
+                   w->m_ruleApplicator->m_tagKeeper.isTagged("desk-files"));
         saved.slide = slide;
         saved.radius = radius;
         saved.maximized = maximized;
@@ -207,7 +212,7 @@ inline bool canDetach(const PHLWINDOW& w) {
 inline int settle(lua_State* L) {
     const auto ref = static_cast<PHLWINDOWREF*>(luaL_checkudata(L, 1, "HL.Window"));
     const auto w = ref->lock();
-    if (!terminal(w) || !w->isFloating()) return 0;
+    if (!tabWindow(w) || !w->isFloating()) return 0;
     const auto group = w->grouping().group();
     if (!group || group->size() < 2 || group->current() != w) return 0;
     w->windowTarget()->warpPositionSize();
@@ -225,10 +230,10 @@ inline void start(HANDLE handle) {
         throw std::runtime_error("Failed to register hl.plugin.desk_tabs.settle");
     auto& events = Event::bus()->m_events;
     // Block Hyprland's normal first-map insertion only for a focused Desk
-    // terminal group. Browsers and TUI apps must not become terminal tabs.
+    // group. Only the matching app can add a tab through the Lua open handler.
     beforeMap = events.window.openEarly.listen([](PHLWINDOW incoming) {
         const auto active = Desktop::focusState()->window();
-        if (terminal(active) && active->isFloating() && active->grouping().group())
+        if (tabWindow(active) && active->isFloating() && active->grouping().group())
             incoming->grouping().applyRule("barred");
     });
     render = events.render.stage.listen(drawStrip);
@@ -267,7 +272,9 @@ inline void start(HANDLE handle) {
             if (control == Action::close || control == Action::closeActive)
                 previous->sendClose(); // never kill the rest of the group
             else if (control == Action::add)
-                Config::Supplementary::executor()->spawn("omarchy-launch-terminal");
+                Config::Supplementary::executor()->spawn(
+                    previous->m_ruleApplicator->m_tagKeeper.isTagged("desk-files") ?
+                    "omarchy-launch-files" : "omarchy-launch-terminal");
             else if (control == Action::maximize)
                 (void)Config::Actions::fullscreenWindow(Fullscreen::FSMODE_MAXIMIZED, false, w);
             else if (control == Action::minimize)
@@ -353,8 +360,12 @@ inline void start(HANDLE handle) {
         const auto grab = drag.grab;
         endSlide();
         const auto index = group->getCurrentIdx();
-        if (Fullscreen::controller()->isFullscreen(w))
-            group->setCurrent(index ? index - 1 : 1);
+        // Removing a member makes Hyprland ask the client for a fresh size.
+        // Folio can request the whole monitor. Preserve the floating size.
+        const bool maximized = Fullscreen::controller()->isFullscreen(w);
+        const auto priorSize = maximized ? w->windowTarget()->lastFloatingSize() : w->layoutTarget()->position().size();
+        if (maximized) group->setCurrent(index ? index - 1 : 1);
+        if (priorSize.x >= 90 && priorSize.y > 0) w->windowTarget()->rememberFloatingSize(priorSize);
         group->remove(w);
         if (!w->mapped() || !w->layoutTarget() || !w->layoutTarget()->space()) return;
         // Keep the frame on the detached session, even when focus does not

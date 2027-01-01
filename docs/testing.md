@@ -12,6 +12,12 @@
 
 The render fixture injects a guide rectangle and adapts Sway toplevels to the widget model. The output lives under build/. Sway exercises the icon fallback. Live window capture uses [Quickshell ScreencopyView](https://quickshell.org/docs/v0.2.1/types/Quickshell.Wayland/ScreencopyView/) with a Wayland toplevel and requires Hyprland's toplevel export protocol.
 
+## Live Folio checks
+
+1. Open two different paths with `folio`. Select the first, then press **+**. Expect three folder tabs with the new one last, one task button and unchanged window geometry. Enter a directory and verify the active tab label changes.
+2. Drag the first tab to the end and then below the strip. Verify the detached window keeps its floating size and grab point. Repeat from a maximized window and verify the remaining group stays maximized. Rejoin and close one background tab.
+3. Drop a folder tab on a terminal strip and a terminal tab on a folder strip. Both groups must stay separate. Check previews and file pickers too. Minimize Files, then use Super + E or Shift-click Files to append a tab to the restored group.
+
 ## Live terminal checks
 
 Verify that the first regular window has a single centered header. Move it off center and click **+**. Check the client coordinates and size before and after the new tab opens. Check a narrow window, titles that need ellipses, scrolling, the per-tab close button and canceling a close by releasing outside it. Double-click empty space to maximize and restore. Verify a detached tab keeps its own header.
@@ -30,6 +36,9 @@ With two Foot sessions grouped, open an unrelated application such as ChatGPT. D
 ## Per-app titlebars
 
 Open two instances of an app with Omarchy titlebars. Right-click a running task button and enable **Hide Omarchy titlebar**. Check both windows, an unrelated app and a newly opened instance. Verify that only the matching class loses its extra header and the app’s own controls stay visible. Run `desk-titlebar list`, reload Hyprland, then restore the default with `desk-titlebar show CLASS`. Check the switch again. Confirm that middle-click and Shift-click still work and the menu dismisses on outside click.
+
+With a disposable Linux ChatGPT profile, hide the Omarchy titlebar and verify all three corner buttons. Maximize and restore, minimize and return from the taskbar, then press close and release outside. Confirm the window stays open. Press and release on close to request a normal shutdown. Check fullscreen, dialogs and disabling the override.
+
 
 ## Live OLED checks
 

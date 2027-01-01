@@ -1,9 +1,17 @@
 #include "../native/tab_strip.hpp"
+#include "../native/caption.hpp"
 #include <cassert>
 #include <cstdint>
 
 int main() {
     using namespace desk::tabs;
+    using desk::caption::Button;
+    using desk::caption::hit;
+    static_assert(hit(16, 18) == Button::minimize && hit(31.99, 18) == Button::minimize);
+    static_assert(hit(32, 18) == Button::maximize && hit(63.99, 18) == Button::maximize);
+    static_assert(hit(64, 0) == Button::close && hit(95.99, 35.99) == Button::close);
+    static_assert(hit(-1, 18) == Button::none && hit(96, 18) == Button::none);
+    static_assert(hit(80, 36) == Button::none && hit(80, -1) == Button::none);
     StripLayout l(820, 28, 3, 1);
     assert(l.hit(110,15).action == Action::select);
     assert(l.hit(6+l.width-15,15).action == Action::close);
@@ -52,6 +60,11 @@ int main() {
     paintStrip(cr,l,{"Terminal", "Shell", "Servidor"},0,false,0);
     cairo_surface_flush(surface);
     assert(alpha(0,0)==255 && alpha(1229,0)==255);
+    paintStrip(cr,l,{"Documents", "Projects", "Downloads"},0,false,8,-1,true);
+    cairo_surface_flush(surface);
+    auto row = cairo_image_surface_get_data(surface) + 25*cairo_image_surface_get_stride(surface);
+    assert(reinterpret_cast<const uint32_t*>(row)[30] == 0xffffcf79);
+    assert(cairo_surface_write_to_png(surface,"build/folders.png")==CAIRO_STATUS_SUCCESS);
     cairo_destroy(cr);
     cairo_surface_destroy(surface);
 }

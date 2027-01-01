@@ -56,7 +56,7 @@ hl.on("window.open",function(w)
   local address, r = w.address, records[id]
   hl.timer(function()
     local win = hl.get_window("address:" .. address)
-    if win and o.has_tag(win,"desk-terminal") and win.group and win.group.size > 1 then return end
+    if win and (o.has_tag(win,"desk-terminal") or o.has_tag(win,"desk-files")) and win.group and win.group.size > 1 then return end
     if not eligible(win) or not win.mapped or win.fullscreen ~= 0 or primary[id] ~= address then return end
     local header = hl.plugin.hyprbars and not o.has_tag(win,"desk-hide-titlebar") and hl.get_config("plugin.hyprbars.bar_height") or 0
     local p = geo.clamp(r,geo.area(win.monitor),tonumber(header) or 0)

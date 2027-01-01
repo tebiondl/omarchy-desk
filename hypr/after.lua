@@ -9,7 +9,9 @@ if file then
   hl.plugin.load(so)
 end
 if not package.loaded["hypr.maximize-history"] then require("hypr.desk.history") end
-if options.terminalTabs ~= false and hl.plugin.desk then require("hypr.desk.terminals") end
+if hl.plugin.desk and (options.terminalTabs ~= false or options.fileTabs ~= false) then
+  require("hypr.desk.terminals")
+end
 require("hypr.desk.titlebars")
 if options.memory then require("hypr.desk.memory") end
 

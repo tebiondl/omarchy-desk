@@ -1,15 +1,24 @@
--- Plain terminal windows only. Omarchy gives TUI apps their own app IDs.
+-- Manage ordinary app windows only. Folio's chooser and preview have
+-- separate IDs. Each app class has its own set of independent tab groups.
+local options = package.loaded["hypr.desk.options"] or {}
 local classes = [[^(foot|org\.codeberg\.dnkl\.foot|org\.omarchy\.terminal|kitty|Alacritty|com\.mitchellh\.ghostty|wezterm|org\.wezfurlong\.wezterm)$]]
-local function terminal(w)
+local function tab_window(w)
   return w and w.mapped and w.floating and w.workspace and not w.pinned
-    and o.has_tag(w, "desk-terminal") and not o.has_tag(w, "pip")
+    and (o.has_tag(w, "desk-terminal") or o.has_tag(w, "desk-files"))
+    and not o.has_tag(w, "pip")
 end
 
 -- Keep initial placement independent of the focused group. A late open event
 -- is the only time we add a tab. Moving or focusing a detached tab is inert.
-hl.window_rule({name="desk-terminal-tabs", match={class=classes, modal=false},
-                tag="+desk-terminal", group="barred"})
--- Desk handles terminal drops locally. Leave unrelated Hyprland groups alone.
+if options.terminalTabs ~= false then
+  hl.window_rule({name="desk-terminal-tabs", match={class=classes, modal=false},
+                  tag="+desk-terminal", group="barred"})
+end
+if options.fileTabs ~= false then
+  hl.window_rule({name="desk-file-tabs", match={class=[[^(folio|org\.omarchy\.folio)$]], modal=false},
+                  tag="+desk-files", group="barred"})
+end
+-- Desk handles tab drops locally. Leave unrelated Hyprland groups alone.
 local bar = {enabled=true, disable_when_only=false}
 -- Reserve space for the Desk strip even in themes without a background.
 if not hl.get_config("group.groupbar.gradients") then bar.render_titles = true end
@@ -25,10 +34,10 @@ if rounding > 0 and hl.get_config("group.groupbar.gradients")
 end
 hl.config({group={groupbar=bar}})
 
-local function terminal_group(w)
-  if not terminal(w) or not w.group then return false end
+local function tab_group(w)
+  if not tab_window(w) or not w.group then return false end
   for _,member in ipairs(w.group.members) do
-    if not terminal(member) then return false end
+    if not tab_window(member) or member.class ~= w.class then return false end
   end
   return true
 end
@@ -38,7 +47,7 @@ end
 local closing = "desk-tab-closing"
 hl.window_rule({name="desk-terminal-close",match={tag=closing},no_anim=true})
 hl.on("window.close",function(w)
-  if terminal_group(w) and w.group.size > 1 then
+  if tab_group(w) and w.group.size > 1 then
     hl.dispatch(hl.dsp.window.tag({window=w,tag="+"..closing}))
   end
 end)
@@ -54,7 +63,7 @@ end)
 local function frame(w)
   if not w or not w.mapped or not hl.plugin.hyprbars then return end
   local tagged = o.has_tag(w,"desk-tab-frame")
-  local grouped = terminal_group(w)
+  local grouped = tab_group(w)
   if tagged ~= grouped then
     hl.dispatch(hl.dsp.window.tag({window=w,tag=(grouped and "+" or "-").."desk-tab-frame"}))
   end
@@ -81,14 +90,14 @@ local function first_tab(w)
 end
 
 local function available(w, incoming)
-  if not terminal(w) or w.address == incoming.address or w.class ~= incoming.class then return false end
+  if not tab_window(w) or w.address == incoming.address or w.class ~= incoming.class then return false end
   if w.workspace.name ~= "special:minimized" and
       (w.workspace.id < 1 or w.hidden or not o.has_tag(w,"omarchy-floating-workspace")) then return false end
   local group = w.group
   if group then
     if group.locked or group.denied or not group.current or group.current.address ~= w.address then return false end
     for _,member in ipairs(group.members) do
-      if member.class ~= incoming.class then return false end
+      if not tab_window(member) or member.class ~= incoming.class then return false end
     end
   end
   return true
@@ -100,7 +109,7 @@ local function rank(w)
 end
 
 hl.on("window.open", function(w)
-  if not terminal(w) or w.group or w.workspace.id < 1 or w.fullscreen ~= 0
+  if not tab_window(w) or w.group or w.workspace.id < 1 or w.fullscreen ~= 0
       or not o.has_tag(w,"omarchy-floating-workspace") then return end
   local active = hl.get_active_window()
   local focus = active and active.address == w.address
