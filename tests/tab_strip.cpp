@@ -14,6 +14,13 @@ int main() {
     assert(l.hit(758,15).action == Action::maximize);
     assert(l.hit(714,15).action == Action::minimize);
     assert(l.hit(670,15).action == Action::none);
+    const double grab = 37;
+    assert(l.destination(l.left(1)+grab+.49*l.width,grab,3)==1);
+    assert(l.destination(l.left(1)+grab+.51*l.width,grab,3)==2);
+    assert(l.destination(l.left(1)+grab-.51*l.width,grab,3)==0);
+    assert(l.slide(191,grab)==154);
+    assert(l.slide(800,grab)==l.left(2));
+    assert(l.detachedX(-200,grab)+6+grab==-200);
     for (int w : {90, 160, 320, 820, 1200}) {
         for (int n=1; n<=30; ++n) for (int i=0; i<n; ++i) {
             StripLayout a(w,28,n,i);

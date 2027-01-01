@@ -6,6 +6,7 @@ TestCase {
   name: "TerminalTabs"
   function tab(index, active, grouped) {
     return {key: "omarchy-terminal", win: {
+      address: String(index),
       wayland: {activated: active},
       lastIpcObject: {tags: ["desk-terminal*"], grouped: grouped, focusHistoryID: index}
     }}
@@ -23,6 +24,18 @@ TestCase {
     first.win.lastIpcObject.grouped = []
     second.win.lastIpcObject.grouped = ["0x2"]
     compare(Safe.collapseTabs(items), items)
+  }
+  function test_lateRecordAndReorder() {
+    const a=tab(1,false,["0x1","0x2"])
+    const b=tab(2,true,[])
+    const c=tab(3,false,["0x3","0x4"])
+    const d=tab(4,false,["0x4","0x3"])
+    compare(Safe.collapseTabs([a,b,c,d]),[b,c])
+    b.win.lastIpcObject.grouped=["0x2","0x1"]
+    compare(Safe.collapseTabs([a,b,c,d]),[b,c])
+    a.win.lastIpcObject.grouped=["0x1"]
+    b.win.lastIpcObject.grouped=["0x2"]
+    compare(Safe.collapseTabs([a,b,c,d]),[a,b,c])
   }
   function test_unmanaged() {
     const group = ["0x1", "0x2"]

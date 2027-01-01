@@ -12,6 +12,7 @@
 #include <format>
 #include "geometry.hpp"
 #include "terminal_tabs.hpp"
+#include "stacking.hpp"
 
 namespace {
 using namespace desk;
@@ -133,6 +134,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (!HyprlandAPI::addLuaFunction(handle, "desk", "snap", keyboard))
         throw std::runtime_error("Failed to register hl.plugin.desk.snap");
     desk::tabs::start(handle);
+    desk::stacking::start();
     auto& events = g_layoutManager->dragController()->m_events;
     motion = events.motion.listen([] {
         const auto& d = g_layoutManager->dragController();
@@ -159,6 +161,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     return {"omarchy-desk", "Work-area snap zones for floating windows", "Omarchy Desk contributors", "0.1.0"};
 }
 APICALL EXPORT void PLUGIN_EXIT() {
+    desk::stacking::stop();
     desk::tabs::stop();
     motion.reset();
     ended.reset();

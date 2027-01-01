@@ -26,8 +26,22 @@ inline PHLWINDOWREF clicked, moving, lastClick;
 inline Action pending = Action::none;
 inline Vector2D down;
 inline uint32_t lastTime = 0;
-inline WP<Group> pressed;
-inline CBox strip;
+struct TabDrag {
+    PHLWINDOWREF tab;
+    WP<Group> group;
+    Vector2D grab;
+    double left = -1;
+    int first = 0;
+    bool swapping = false;
+};
+inline TabDrag drag;
+
+inline void endSlide() {
+    auto tab = drag.tab.lock();
+    const bool sliding = drag.left >= 0;
+    drag = {};
+    if (sliding && tab && tab->mapped()) g_pHyprRenderer->damageWindow(tab);
+}
 
 inline bool terminal(const PHLWINDOW& w) {
     return w && w->mapped() && w->m_ruleApplicator &&
@@ -50,7 +64,7 @@ struct CachedStrip {
     WP<Group> group;
     SP<Render::ITexture> texture;
     int width = 0, height = 0, active = -1, count = 0;
-    double scale = 0, radius = 0;
+    double scale = 0, radius = 0, slide = -1;
     bool maximized = false;
     std::vector<std::string> labels;
 };
@@ -89,7 +103,11 @@ inline void drawStrip(Event::SRenderStageEvent e) {
     if (box.empty()) return;
     const auto group = w->grouping().group();
     const int active = group->getCurrentIdx();
-    const StripLayout layout(box.w, box.h, group->size(), active);
+    StripLayout layout(box.w, box.h, group->size(), active);
+    const bool held = drag.tab.lock() == w && drag.group.lock() == group;
+    if (held) layout.first = std::clamp(drag.first, std::max(0,active-layout.count+1),
+                                        std::min(active,int(group->size())-layout.count));
+    const double slide = held ? drag.left : -1;
     const auto presentation = w->presentation().renderPresentation();
     const double scale = e.monitor->m_scale;
     box.translate(presentation.workspaceOffset + presentation.floatingOffset - e.monitor->m_position);
@@ -101,7 +119,7 @@ inline void drawStrip(Event::SRenderStageEvent e) {
     saved.group = group;
     const bool maximized = Fullscreen::controller()->isFullscreen(w);
     const double radius = w->presentation().rounding();
-    bool changed = radius != saved.radius || maximized != saved.maximized || !saved.texture || saved.width != box.w || saved.height != box.h ||
+    bool changed = slide != saved.slide || radius != saved.radius || maximized != saved.maximized || !saved.texture || saved.width != box.w || saved.height != box.h ||
         saved.active != active || saved.count != int(group->size()) || saved.scale != scale;
     saved.labels.resize(layout.count);
     for (int i = 0; i < layout.count; ++i) {
@@ -117,7 +135,8 @@ inline void drawStrip(Event::SRenderStageEvent e) {
         auto surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, box.w, box.h);
         auto c = cairo_create(surface);
         cairo_scale(c, box.w / layout.right, box.h / layout.height);
-        paintStrip(c, layout, saved.labels, active, maximized, radius);
+        paintStrip(c, layout, saved.labels, active, maximized, radius, slide);
+        saved.slide = slide;
         saved.radius = radius;
         saved.maximized = maximized;
         cairo_surface_flush(surface);
@@ -183,13 +202,13 @@ inline void start(HANDLE handle) {
         clicked.reset();
         moving.reset();
         pending = Action::none;
-        pressed.reset();
+        endSlide();
         if (info.cancelled || g_pSessionLockManager->isSessionLocked() || g_pInputManager->m_lastFocusOnLS ||
             g_layoutManager->dragController()->target()) return;
         const auto p = g_pInputManager->getMouseCoordsInternal();
         const auto w = Desktop::viewState()->hitTest().windowAt(p, Desktop::View::ALLOW_FLOATING |
             Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
-        strip = barBox(w);
+        const auto strip = barBox(w);
         if (strip.empty() || !strip.containsPoint(p) || w->hasPopupAt(p)) return;
         const auto group = w->grouping().group();
         const StripLayout layout(strip.w, strip.h, group->size(), group->getCurrentIdx());
@@ -223,7 +242,11 @@ inline void start(HANDLE handle) {
         Desktop::windowState()->raise(current);
         Desktop::focusState()->fullWindowFocus(current, Desktop::FOCUS_REASON_CLICK);
         if (control == Action::select && canDetach(current)) {
-            pressed = group;
+            down = p;
+            drag.tab = current;
+            drag.group = group;
+            drag.first = layout.first;
+            drag.grab = {p.x - strip.x - layout.left(hit.index), p.y - strip.y};
         } else if (control == Action::none || control == Action::select) {
             if (lastClick.lock() == current && e.timeMs - lastTime < 350 && (down - p).size() < 5) {
                 lastClick.reset();
@@ -247,12 +270,38 @@ inline void start(HANDLE handle) {
                 g_layoutManager->dragController()->dragBegin(w->layoutTarget(), MBIND_MOVE);
             return;
         }
-        const auto group = pressed.lock();
-        if (!group || !outsideStrip(strip.x, strip.y, strip.w, strip.h, p.x, p.y)) return;
-        pressed.reset();
-        // The press selected this tab before the pointer crossed the strip.
-        auto w = group->current();
-        if (info.cancelled || !canDetach(w) || Desktop::focusState()->window() != w) return;
+        const auto group = drag.group.lock();
+        if (!group || drag.swapping) return;
+        auto w = drag.tab.lock();
+        if (info.cancelled || !canDetach(w) || w->grouping().group() != group ||
+            Desktop::focusState()->window() != w) {
+            endSlide();
+            return;
+        }
+        if (drag.left < 0 && (p-down).size() < 5) return;
+        const auto strip = barBox(w);
+        if (!outsideStrip(strip.x, strip.y, strip.w, strip.h, p.x, p.y)) {
+            const int active = group->getCurrentIdx(), size = group->size();
+            StripLayout layout(strip.w, strip.h, size, active);
+            layout.first = std::clamp(drag.first, 0, size-layout.count);
+            const int dest = layout.destination(p.x-strip.x, drag.grab.x, size);
+            drag.first = layout.first = std::clamp(layout.first, std::max(0,dest-layout.count+1),
+                                                   std::min(dest,size-layout.count));
+            drag.left = std::round(layout.slide(p.x-strip.x, drag.grab.x));
+            // Hyprland swaps adjacent members without unmapping either client.
+            // Re-focusing during a swap can recursively emit mouse motion.
+            drag.swapping = true;
+            for (int i=active; i!=dest && group->current()==w; i += dest>active ? 1 : -1) {
+                if (dest>active) group->swapWithNext();
+                else group->swapWithLast();
+            }
+            drag.swapping = false;
+            g_pHyprRenderer->damageWindow(w);
+            info.cancelled = true;
+            return;
+        }
+        const auto grab = drag.grab;
+        endSlide();
         const auto index = group->getCurrentIdx();
         if (Fullscreen::controller()->isFullscreen(w))
             group->setCurrent(index ? index - 1 : 1);
@@ -264,7 +313,18 @@ inline void start(HANDLE handle) {
         w->fullscreenPolicy().setAllowedOverFullscreen(true);
         Desktop::windowState()->raise(w);
         Desktop::focusState()->fullWindowFocus(w, Desktop::FOCUS_REASON_CLICK);
-        g_layoutManager->dragController()->dragBegin(w->layoutTarget(), MBIND_MOVE);
+        // Floating targets use client coordinates. Place the new first tab
+        // under the original grab point before Hyprland records its hotspot.
+        const auto target = w->layoutTarget();
+        if (!target || !target->space() || !target->floating()) return;
+        const auto size = target->position().size();
+        if (size.x < 90 || size.y <= 0) return;
+        const StripLayout single(size.x, strip.h, 1, 0);
+        const auto pointer = g_pInputManager->getMouseCoordsInternal();
+        const Vector2D origin{single.detachedX(pointer.x, grab.x), pointer.y + strip.h - grab.y};
+        target->setPositionGlobal(CBox{origin.round(), size});
+        target->warpPositionSize();
+        g_layoutManager->dragController()->dragBegin(target, MBIND_MOVE);
         IPC::Socket2::sock()->postEvent({"desktabs", "detach"});
     });
 }
@@ -278,6 +338,6 @@ inline void stop() {
     beforeMap.reset();
     button.reset();
     motion.reset();
-    pressed.reset();
+    drag = {};
 }
 }

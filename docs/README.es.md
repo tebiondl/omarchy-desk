@@ -8,7 +8,7 @@ Escritorio flotante para Omarchy con barra de tareas inferior, ajuste de ventana
 
 *La captura de prueba muestra el menú y la guía a la vez. En el escritorio se abren con gestos distintos.*
 
-**Versión preliminar 0.1.0.** Compilada en ARM64 con Omarchy 4.6.3, Hyprland 0.57.2 y Quickshell 0.3.2. El módulo nativo se ejecuta dentro del compositor. Conviene probarlo en una sesión de prueba antes de usarlo a diario. Queda por verificar el arrastre en Hyprland, la captura en vivo y el uso de varios monitores.
+**Versión preliminar 0.1.0.** Compilada en ARM64 con Omarchy 4.6.3, Hyprland 0.57.2 y Quickshell 0.3.2. El módulo nativo se ejecuta dentro del compositor. Conviene probarlo en una sesión de prueba antes de usarlo a diario. El arrastre de pestañas y el orden de las ventanas se probaron en una sesión virtual de Hyprland al 150 % de escala. Queda por verificar la vista previa en vivo y el uso de varios monitores.
 
 ## Desplazamiento global opcional para OLED
 
@@ -43,13 +43,17 @@ Guarda tu trabajo. La barra puede reaccionar al cambiar sus archivos. Cierra la 
 
 ## Pestañas de terminal
 
-Pulsa **Super + Intro** o **Mayús + clic en el icono de la terminal**. La primera sesión abre una ventana. Las siguientes se añaden como pestañas a la ventana que usaste por última vez de esa misma aplicación, aunque esté minimizada o en otro escritorio. La barra muestra un botón por grupo.
+Pulsa **Super + Intro** o **Mayús + clic en el icono de la terminal** para abrir una sesión. La primera ventana se centra sobre el panel salvo que tenga una posición guardada. Las siguientes sesiones se añaden al final de la última ventana que usaste de esa aplicación, aunque esté minimizada o en otro escritorio.
 
-La primera ventana normal se centra en el área de trabajo, salvo que haya una posición guardada. Las pestañas nuevas aparecen al final de la fila, directamente en la posición que hayas elegido para la ventana. Puedes mover la ventana arrastrando el espacio libre de la barra y maximizarla o restaurarla con doble clic.
+La barra de tareas muestra **un botón por ventana de terminal**. Dos pestañas comparten un botón hasta que las separas. Si vuelves a unirlas, queda un solo botón. Los procesos siguen en marcha durante todo el cambio.
 
-El botón **+** abre la terminal predeterminada. Cada **×** cierra su pestaña. La del extremo derecho solo cierra la sesión activa. Usa la rueda sobre la barra para recorrer las pestañas que no quepan.
-
-Haz clic en una pestaña para seleccionarla. Para separarla, mantén pulsado el botón izquierdo y arrástrala fuera de la tira de pestañas. El proceso sigue en marcha. Si quieres volver a unirla, suéltala sobre la barra del grupo.
+| Acción | Gesto |
+| --- | --- |
+| Seleccionar o reordenar | Haz clic en una pestaña o arrástrala en horizontal. Usa la rueda sobre la barra para acceder a las demás. |
+| Separar | Lleva el puntero más de **20 píxeles lógicos** fuera de cualquier borde de la barra de pestañas. Puedes tirar hacia abajo sobre el contenido de la terminal. El puntero se queda donde agarraste la pestaña. |
+| Volver a unir | Suelta la ventana separada sobre la barra de pestañas de la otra ventana. |
+| Abrir o cerrar | **+** abre la terminal predeterminada. Cada **×** cierra su pestaña. La del extremo derecho solo cierra la sesión activa. |
+| Mover o maximizar | Arrastra el espacio libre de la barra para mover la ventana. Haz doble clic en ese espacio para maximizarla o restaurarla. |
 
 Desk usa los grupos de Hyprland para las terminales flotantes como Foot. Respeta las ventanas fijadas, los grupos bloqueados y las aplicaciones de terminal con identificador propio. Con esta opción, Hyprland muestra los títulos y limita la unión por arrastre a la barra de los grupos de todo el escritorio. Si el fondo degradado de los grupos de Hyprland tiene esquinas cuadradas, Desk redondea sus extremos. Este ajuste también se aplica al fondo de otros grupos. Si ya tenías desactivada esa unión, seguirá desactivada. Puedes deshabilitar la función con `terminalTabs = false` en `~/.config/hypr/desk/options.lua`. Al recargar, las ventanas existentes siguen separadas.
 
@@ -58,7 +62,7 @@ Desk usa los grupos de Hyprland para las terminales flotantes como Foot. Respeta
 - La barra fija el explorador, el navegador predeterminado y la terminal. Haz clic para activar, minimizar o recuperar cada ventana en el escritorio actual. El botón central la cierra. Al pasar el ratón aparece una vista previa o el icono si está minimizada o la captura no está disponible.
 - Arrastra a un lateral para ocupar media pantalla, a una esquina para ocupar un cuarto o al borde superior para maximizar. Suelta lejos del borde para recuperar el tamaño anterior de una ventana ajustada.
 - Abre el menú con clic derecho sobre el fondo. El doble clic abre el selector de fondos.
-- Las ventanas flotantes mantienen la maximización al abrir otra ventana. Desk recuerda la posición y tamaño de la ventana principal por aplicación. Los diálogos modales y las ventanas con reglas flotantes propias conservan su comportamiento.
+- Si una terminal tapa parte del navegador maximizado, haz clic en la parte visible del navegador para traerlo al frente. Las ventanas fijadas y los vídeos en modo imagen en imagen conservan su comportamiento. Las ventanas flotantes mantienen la maximización al abrir otra ventana. Desk recuerda la posición y tamaño de la ventana principal por aplicación. Los diálogos modales y las ventanas con reglas flotantes propias conservan su comportamiento.
 - El modo flotante pasa a ser el predeterminado. Se respetan los escritorios con un diseño explícito.
 
 | Atajo | Acción |
@@ -86,7 +90,7 @@ Con el desplazamiento global desactivado, Desk en Omarchy 4.6 atenúa el conteni
 
 Para desactivarlo, añade `"oledCare": false` a la entrada existente. Desk conserva los tiempos de salvapantallas y bloqueo. Estas medidas no eliminan el riesgo de desgaste del panel OLED.
 
-Tras actualizar la copia del proyecto, ejecuta `./desk update`. Al actualizar Omarchy, un hook vuelve a compilar el módulo localmente, verifica la configuración e intenta recuperar archivos ausentes o restablecidos de fábrica. Si cambia la interfaz de Hyprland o el código de Omarchy, puede ser necesario adaptar Desk. Consulta `~/.local/state/omarchy-desk/post-update.log` y ejecuta `./desk doctor`. Si tienes otro hook que comprueba el identificador de una barra anterior, puede avisarte del cambio.
+Tras actualizar la copia del proyecto, ejecuta `./desk update`. Al actualizar Omarchy, un hook vuelve a compilar el módulo localmente, verifica la configuración e intenta recuperar archivos ausentes o restablecidos de fábrica. Si cambia la interfaz de Hyprland o el código de Omarchy, puede ser necesario adaptar Desk. Sin un módulo nativo compatible quedan desactivados el ajuste a los bordes, las pestañas de terminal y la corrección del orden de las ventanas. Consulta `~/.local/state/omarchy-desk/post-update.log` y ejecuta `./desk doctor`. Si tienes otro hook que comprueba el identificador de una barra anterior, puede avisarte del cambio.
 
 Para desinstalar, recupera antes las ventanas minimizadas, ejecuta `./desk uninstall` y vuelve a iniciar sesión. Se conservan las ediciones ajenas a Desk cuando se pueden combinar y los archivos propios que hayas modificado. Si ya no tienes la carpeta del proyecto, puedes ejecutar `~/.local/share/omarchy-desk/src/desk uninstall`.
 

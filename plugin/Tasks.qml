@@ -61,6 +61,7 @@ BarWidget {
   // Group membership arrives after the initial openwindow notification.
   Timer {
     id: refreshTabs
+    running: true
     interval: 60
     onTriggered: Hyprland.refreshToplevels()
   }
@@ -68,7 +69,7 @@ BarWidget {
     target: Hyprland
     function onRawEvent(event) {
       if (["desktabs", "togglegroup", "openwindow", "closewindow", "moveoutofgroup",
-           "moveintogroup", "changegroupactive", "activewindowv2"].includes(event.name)) refreshTabs.restart()
+           "moveintogroup", "changegroupactive", "movegroupwindow", "activewindowv2"].includes(event.name)) refreshTabs.restart()
     }
   }
   property var windows: Hyprland.toplevels.values
@@ -83,6 +84,9 @@ BarWidget {
       const key = keyFor(t.appId)
       const idx = pins.indexOf(key)
       const item = {key:key, win:win, mini:mini}
+      // Track group membership directly in this QML binding, including a
+      // detach that changes neither the window count nor the focused app.
+      if (key === "omarchy-terminal") item.ipc = win.lastIpcObject
       if (idx < 0) others.push(item)
       else groups[idx].push(item)
     }

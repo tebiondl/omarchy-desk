@@ -5,7 +5,8 @@
 namespace desk {
 namespace tabs {
 constexpr bool outsideStrip(double x, double y, double w, double h, double px, double py) {
-    constexpr int tolerance = 8;
+    // Allow drift on either side of the tab strip while reordering.
+    constexpr int tolerance = 20; // logical pixels
     return px < x - tolerance || px > x + w + tolerance || py < y - tolerance || py > y + h + tolerance;
 }
 }

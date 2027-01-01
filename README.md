@@ -8,7 +8,7 @@ A floating desktop for Omarchy with a bottom taskbar, snap guides and familiar w
 
 *The test fixture displays the menu and the snap guide together. In normal use, right-click for the menu or drag a window for the guide.*
 
-**0.1.0 preview.** Built locally on ARM64 with Omarchy 4.6.3, Hyprland 0.57.2 and Quickshell 0.3.2. The native module runs in the compositor process. Test in a disposable session first. Dragging, live Hyprland capture and multi-monitor behavior still need an end-to-end pass.
+**0.1.0 preview.** Built locally on ARM64 with Omarchy 4.6.3, Hyprland 0.57.2 and Quickshell 0.3.2. The native module runs in the compositor process. Test in a disposable session first. Tab dragging and window stacking were tested in a nested Hyprland session at 150% scale. Live previews and multi-monitor behavior still need an end-to-end check.
 
 ## Optional global OLED pixel shift
 
@@ -22,19 +22,27 @@ The command adds a marked import to `~/.config/hypr/hyprland.lua`, installs `~/.
 
 ## Terminal tabs
 
-Press **Super + Enter** or **Shift-click the terminal button** to open a shell. The first launch opens a window. Later launches join the last focused window of the same terminal app, even if it is minimized or on another workspace. The taskbar shows one button per group. Click a tab to switch sessions or drag it out of the tab strip with the left mouse button to give it its own window. The running process stays open.
+Press **Super + Enter** or **Shift-click the terminal button** to open a shell. The first window opens centered above the panel unless a saved position takes precedence. Later launches append a tab to the last focused window of the same terminal app, even if it is minimized or on another workspace.
 
-The tab strip includes a **+** for the default terminal and a close button on each tab. The far-right close button also closes only the active session. Drag empty space to move the window or double-click it to toggle maximization. Scroll the strip to reach tabs beyond the visible range. The first regular window opens centered above the panel unless a saved position takes precedence. New tabs appear at the far right, directly in the existing frame. Adding a tab preserves the position you chose.
+The taskbar shows **one button per terminal window**. Two tabs share a button until you separate them. Joining them again brings the count back to one. The shell keeps running throughout.
 
-Desk uses Hyprland groups for plain floating terminals, including Foot. It leaves dedicated TUI app IDs, pinned windows and locked groups alone. The native module enables plain drag-out. While this feature is enabled, Hyprland shows group titles and accepts drops on group bars instead of anywhere on a group. When the native group gradient is square, Desk rounds its outer edges to match the window corners. This also affects the background of other Hyprland groups. An explicit setting disabling group drops is respected. Set `terminalTabs = false` in `~/.config/hypr/desk/options.lua` to opt out. Existing windows are never merged on reload.
+| Action | Gesture |
+| --- | --- |
+| Select or reorder | Click a tab or drag it sideways. Scroll over the strip to reach more tabs. |
+| Detach | Drag the pointer more than **20 logical pixels** beyond any edge of the tab strip. You can pull down into the terminal content. The new window stays under the point you grabbed. |
+| Rejoin | Drop the detached window onto the other window’s tab strip. |
+| Open or close | **+** opens the default terminal. Each **×** closes its tab. The far-right **×** closes only the active tab. |
+| Move or maximize | Drag empty space on the strip to move the window. Double-click that space to maximize or restore it. |
+
+Desk uses Hyprland groups for plain floating terminals, including Foot. It leaves dedicated TUI app IDs, pinned windows and locked groups alone. While this feature is enabled, Hyprland shows group titles and accepts drops on group bars instead of anywhere on a group. When the native group gradient is square, Desk rounds its outer edges to match the window corners. This also affects the background of other Hyprland groups. An explicit setting disabling group drops is respected. Set `terminalTabs = false` in `~/.config/hypr/desk/options.lua` to opt out. Existing windows are never merged on reload.
 
 ## What changes
 
 - The default workspace layout becomes floating. Explicit per-workspace layouts take priority. Windows use click-to-focus, wider resize targets and magnetic edges.
-- The bar moves to the bottom. Desk replaces the left workspace widget by default and hides the dock. Files, your default browser and the terminal stay pinned. Each open window gets its own button. Scroll when space runs out.
+- The bar moves to the bottom. Desk replaces the left workspace widget by default and hides the dock. Files, your default browser and the terminal stay pinned. Each window gets one button, including terminals with multiple tabs. Scroll when space runs out.
 - Click a button to focus, minimize or restore. Middle-click closes the window. Hover for a live preview and a close button. Minimized windows and unavailable captures show the icon instead. Restoring from the bar brings the window to the current workspace.
 - Right-click empty wallpaper for folders, files, a terminal, theme, wallpaper, display or the Omarchy menu. Double-click to choose a wallpaper. The menu follows the shell language in English and Spanish.
-- Opening a second window leaves the previous one maximized. Desk tracks displaced maximized windows and remembers the main window's last size, relative position and maximized state by app class. Modal dialogs, picture-in-picture and independently floated windows are excluded from memory.
+- Click the exposed part of a maximized browser to bring it in front of an overlapping terminal. Pinned windows, picture-in-picture and modal dialogs keep their usual behavior. Opening a second window leaves the previous one maximized. Desk tracks displaced maximized windows and remembers the main window's last size, relative position and maximized state by app class. Modal dialogs, picture-in-picture and independently floated windows are excluded from memory.
 - Drag an ordinary floating window to a side for half, a corner for a quarter or the top for maximize. The highlighted zone excludes space reserved for panels. Drop a snapped window away from the edges to restore its previous size. Manual resizing clears the previous snap on the next placement.
 
 | Shortcut | Floating workspace |
@@ -94,7 +102,7 @@ To disable this feature, add `"oledCare": false` to the existing widget entry. D
 | `./desk doctor` | Check dependencies, installed files, integration points and Hyprland configuration |
 | `./desk uninstall` | Remove managed files and undo the integration |
 
-After updating the checkout yourself, run `./desk update`. After Omarchy updates, the post-update hook recompiles the native plugin from a private local source copy, checks the configuration and can reapply Desk to missing or factory-reset files. Review `~/.local/state/omarchy-desk/post-update.log` if it reports an error. Future changes to Hyprland's ABI, Omarchy's Lua modules or the shell can require a source update. A missing matching binary disables native snapping.
+After updating the checkout yourself, run `./desk update`. After Omarchy updates, the post-update hook recompiles the native plugin from a private local source copy, checks the configuration and can reapply Desk to missing or factory-reset files. Review `~/.local/state/omarchy-desk/post-update.log` if it reports an error. Future changes to Hyprland's ABI, Omarchy's Lua modules or the shell can require a source update. Without a matching native module, snapping, terminal tabs and the window stacking fix are unavailable.
 
 Desk inserts marked Lua blocks, edits the bar and dock settings, and sets the default workspace layout. It uses `~/.config/hypr/desk`, `~/.config/omarchy/plugins/desk.taskbar`, `~/.config/omarchy/hooks/post-update.d/85-omarchy-desk` and `~/.local/share/omarchy-desk`. The setup module reads the installed workspace code and skips the one automatic unmaximize call in memory. A changed upstream pattern stops installation. Packaged files under `/usr/share` stay untouched.
 

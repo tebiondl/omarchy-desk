@@ -4,8 +4,8 @@
 
 | Command | Prerequisites | Scope |
 | --- | --- | --- |
-| `make test` | Linux, Bash, Make, C++20, Python 3.10+, Lua 5.4+ and luac | Snap geometry, mocked Lua events, config merging, rollback, safety checks, folders and translations |
-| `make test-tabs` | Qt 6 Quick Test, C++20 and PangoCairo | Render the strip at 150% scale, check control hit targets and verify task buttons for grouped, detached and unmanaged windows. |
+| `make test` | Linux, Bash, Make, C++20, Python 3.10+, Lua 5.4+ and luac | Snap geometry, tab detachment boundaries, mocked Lua events, config merging, rollback, safety checks, folders and translations |
+| `make test-tabs` | Qt 6 Quick Test, C++20 and PangoCairo | Render the strip at 150% scale, check hit targets, reordering and pointer offsets, and verify button counts when group metadata arrives late or tabs split. |
 | `make check` | Omarchy build dependencies and Qt 6 Quick Test | Portable tests, native build, manifest validation, installation in a temporary home, simulated update recovery, Hyprland config verification and removal |
 | `make test-oled` | Omarchy, Hyprland headers, C++20, Qt 6 Quick Test, Mesa EGL and GLES 3.2 | Link all nine shaders with Hyprland's vertex shader, compare every output pixel at 1920×1200 and verify the bar, hover and fallback in offscreen Qt. |
 | `make render` | Omarchy, Sway, QtTest, Foot and Grim | Renders the widget, translations and snap guide on a private headless display. A Qt pointer event opens a preview card for a disposable terminal. |
@@ -16,7 +16,12 @@ The render fixture injects a guide rectangle and adapts Sway toplevels to the wi
 
 Verify that the first regular window has a single centered header. Move it off center and click **+**. Check the client coordinates and size before and after the new tab opens. Check a narrow window, titles that need ellipses, scrolling, the per-tab close button and canceling a close by releasing outside it. Double-click empty space to maximize and restore. Verify a detached tab keeps its own header.
 
-Open Foot three times using Super + Enter, Shift-click and the desktop menu. Expect three tabs and one task button. Select the first and open a fourth. It must appear last with no movement from a separate launch position. Inspect both outer corners at fractional scale. The top of the strip should be rounded and its bottom flush with the client. Check that the desktop shell starts in the desktop directory. Run a counter in one tab and drag it outside the strip without pressing Super. Expect a second task button and an uninterrupted counter. Focus each window before opening another shell and check which group receives it. Try a maximized and a minimized host, a different workspace, and opening an unrelated GUI or dedicated TUI while a group is focused. Reloading the config should preserve detached sessions. Close a background tab, then close the selected tab with `exit`. Both should disappear immediately. Closing the last tab should still use the normal window animation.
+1. Open Foot three times using Super + Enter, Shift-click and the desktop menu. Expect three tabs and one task button. Select the first and open a fourth. It should appear last without moving the window. Check the working directory of the shell opened from the desktop menu.
+2. At 150% scale, check the rounded top corners and the flush join with the terminal content. Run a counter in one tab. Drag it from first to last and back, moving up to 20 logical pixels beyond the strip. The order should change while dragging, with one task button throughout.
+3. Pull the tab down more than 20 logical pixels into the terminal content. Expect a separate window, a second task button and an uninterrupted counter. The pointer should stay over the same spot on the tab. Release it and check that the windows stay separate.
+4. Drop the detached window onto the original tab strip. Expect one button again. Repeat detachment above the strip and past each end. At 150% scale the 20-pixel margin corresponds to 30 physical pixels.
+5. With two separate windows, focus each before opening another shell and check which group receives it. Try a maximized and a minimized host, a different workspace, and opening an unrelated GUI or dedicated TUI while a group is focused. Reloading the config should preserve detached sessions.
+6. Close a background tab, then close the selected tab with `exit`. Both should disappear immediately. Closing the last tab should still use the normal window animation.
 
 ## Live OLED checks
 
@@ -27,7 +32,7 @@ Run `./desk pixel-shift on`, then `hyprctl reload` and `hyprctl configerrors`. C
 Use a disposable Omarchy login with a matching Hyprland package and headers. Save open work. Run the tests above, install, sign out and back in, then run `./desk doctor`, `hyprctl configerrors` and `hyprctl plugin list`. Check that omarchy-desk is loaded. A valid Lua configuration alone cannot verify the plugin ABI or event handling.
 
 1. Open a file manager, maximize it, then open a second window and a modal dialog. The first window should remain maximized. Close the dialog and move the second window normally.
-2. Maximize two overlapping apps in turn. Alternate between them, minimize and restore both, and enter and leave fullscreen. A manual restore should keep the app at its normal size.
+2. With a terminal over a maximized browser, click the exposed browser content. Check that the browser covers the terminal, then reactivate the terminal from the bar. Repeat with a pinned window and verify it stays visible. Maximize two overlapping apps in turn. Alternate between them, minimize and restore both, and enter and leave fullscreen. A manual restore should keep the app at its normal size.
 3. Drag a normal window along each side, all four corners and the top edge. Check that the guide disappears on release. Detach it, resize manually and repeat with a fixed-size dialog. Test negative origins, fractional scaling and reserved bars on a second monitor.
 4. Exercise every shortcut in the README. Check that arrows move focus on tiled workspaces. Try a video in fullscreen and a picture-in-picture window.
 5. Hover over a running clock or video in the taskbar. Confirm the thumbnail updates and stops when the pointer leaves. Check the close button, the minimized fallback and lock/unlock. Change the system default browser and check its launcher and icon.

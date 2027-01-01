@@ -26,6 +26,18 @@ struct StripLayout {
         width = std::min(212., (w - 44) / count);
         plus = 6 + width * count + 18;
     }
+    double left(int index) const { return 6 + (index-first)*width; }
+    double slide(double pointer, double grab) const {
+        return std::clamp(pointer-grab, 6., left(first+count-1));
+    }
+    int destination(double pointer, double grab, int size) const {
+        // Swap only when the dragged tab's center passes the next boundary.
+        const int steps = int(std::floor((pointer-grab-6)/width + .5));
+        return std::clamp(first + steps, 0, size-1);
+    }
+    double detachedX(double pointer, double grab) const {
+        return pointer - 6 - std::clamp(grab, 0., width-1);
+    }
     Hit hit(double x, double y) const {
         if (y < 0 || y >= height) return {};
         if (x >= right || x < 0) return {};
@@ -41,7 +53,7 @@ struct StripLayout {
     }
 };
 
-inline void paintStrip(cairo_t* c, const StripLayout& l, const std::vector<std::string>& labels, int active, bool maximized = false, double radius = 8) {
+inline void paintStrip(cairo_t* c, const StripLayout& l, const std::vector<std::string>& labels, int active, bool maximized = false, double radius = 8, double slide = -1) {
     auto color = [&](int rgb) {
         cairo_set_source_rgb(c, (rgb >> 16) / 255., ((rgb >> 8) & 255) / 255., (rgb & 255) / 255.);
     };
@@ -71,9 +83,13 @@ inline void paintStrip(cairo_t* c, const StripLayout& l, const std::vector<std::
     pango_layout_set_font_description(text, font);
     pango_layout_set_ellipsize(text, PANGO_ELLIPSIZE_END);
     pango_layout_set_single_paragraph_mode(text, true);
-    for (int i = 0; i < l.count; ++i) {
-        const double x = 6 + i*l.width, end = x + l.width;
-        const bool current = i + l.first == active;
+    // Paint the tab held by the pointer last, over its neighbours.
+    for (int pass = 0; pass <= l.count; ++pass) {
+        const bool current = pass == l.count;
+        const int i = current ? active-l.first : pass;
+        if (i < 0 || i >= l.count || (!current && i+l.first == active)) continue;
+        const double x = current && slide >= 0 ? slide : l.left(i+l.first);
+        const double end = x + l.width;
         if (current) {
             color(0x292e42);
             cairo_move_to(c, x-5, h);

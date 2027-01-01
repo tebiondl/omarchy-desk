@@ -3,10 +3,15 @@
 using namespace desk;
 
 int main() {
-    static_assert(!tabs::outsideStrip(-800, 10, 800, 28, -400, 20));
-    static_assert(!tabs::outsideStrip(-800, 10, 800, 28, -400, 42));
-    static_assert(tabs::outsideStrip(-800, 10, 800, 28, -400, 55));
-    static_assert(tabs::outsideStrip(-800, 10, 800, 28, 12, 20));
+    // A 28px strip on a secondary display. Both margins include their boundary.
+    constexpr auto detach = [](double x, double y) {
+        return tabs::outsideStrip(-800, 10, 800, 28, x, y);
+    };
+    static_assert(!detach(-400, 24));
+    static_assert(!detach(-400, -10) && detach(-400, -10.5));
+    static_assert(!detach(-400, 58) && detach(-400, 58.5));
+    static_assert(!detach(-820, 24) && detach(-821, 24));
+    static_assert(!detach(20, 24) && detach(21, 24));
     constexpr Rect screen{-1920, -100, 1920, 1080};
     static_assert(hit(screen, -1921, -60) == Zone::none);
     static_assert(hit(screen, -1920, 500) == Zone::left);

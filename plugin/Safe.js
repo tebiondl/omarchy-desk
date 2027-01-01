@@ -2,28 +2,39 @@ function plain(value) {
   return String(value || "").replace(/</g,"‹").replace(/>/g,"›").replace(/&/g,"＆").replace(/[\x00-\x1f]/g," ").slice(0,120)
 }
 
-// A group uses one task button. Prefer the selected tab, then the last focused
-// member when another application currently has focus.
+// A newly mapped tab can arrive before its own IPC record. Use either
+// member's group list, and a stable key even while tabs change order.
 function collapseTabs(tasks) {
-  const result = []
-  const groups = new Map()
-  for (const task of tasks) {
-    const data = task.key === "omarchy-terminal" && task.win?.lastIpcObject
+  const byAddress = new Map()
+  const metadata = tasks.map(task => {
+    if (task.key !== "omarchy-terminal" || !task.win) return null
+    const data = task.ipc ?? task.win.lastIpcObject
+    const id = String(task.win.address || data?.address || "").replace(/^0x/,"")
     const members = data?.grouped
-    if (!members || members.length < 2 || !data.tags?.some(t => /^desk-terminal\*?$/.test(t))) {
-      result.push(task)
-      continue
+    if (members?.length > 1 && data.tags?.some(t => /^desk-terminal\*?$/.test(t))) {
+      const ids = Array.from(members, m => String(m).replace(/^0x/,"")).sort()
+      for (const member of ids) byAddress.set(member,ids[0])
     }
-    const key = members[0]
-    const rank = task.win.wayland?.activated ? -1 : data.focusHistoryID >= 0 ? data.focusHistoryID : Infinity
+    return {id:id, rank:task.win.wayland?.activated ? -1 :
+      data?.focusHistoryID >= 0 ? data.focusHistoryID : Infinity}
+  })
+  const groups = new Map()
+  const result = []
+  tasks.forEach((task,i) => {
+    const meta = metadata[i]
+    const key = meta && byAddress.get(meta.id)
+    if (!key) {
+      result.push(task)
+      return
+    }
     const old = groups.get(key)
     if (!old) {
-      groups.set(key, {index:result.length, rank:rank})
+      groups.set(key, {index:result.length, rank:meta.rank})
       result.push(task)
-    } else if (rank < old.rank) {
-      old.rank = rank
+    } else if (meta.rank < old.rank) {
+      old.rank = meta.rank
       result[old.index] = task
     }
-  }
+  })
   return result
 }
