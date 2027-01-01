@@ -3,24 +3,26 @@ local path = home .. "/.local/share/omarchy-desk"
 local bin = path .. "/bin"
 local options = require("hypr.desk.options")
 local so = path .. "/desk-" .. hl.version() .. ".so"
-local file = io.open(so, "rb")
+local file = options.native ~= false and io.open(so, "rb")
 if file then
   file:close()
   hl.plugin.load(so)
 end
-if not package.loaded["hypr.maximize-history"] then require("hypr.desk.history") end
-if hl.plugin.desk and (options.terminalTabs ~= false or options.fileTabs ~= false) then
+if options.stacking ~= false and not package.loaded["hypr.maximize-history"] then require("hypr.desk.history") end
+if hl.plugin.desk and (options.terminalTabs ~= false or options.fileTabs ~= false or #(options.tabPatterns or {}) > 0) then
   require("hypr.desk.terminals")
 end
-require("hypr.desk.titlebars")
+if options.titles ~= false then require("hypr.desk.titlebars") end
 if options.memory then require("hypr.desk.memory") end
 
 -- The native Omarchy titlebar invokes this command by name, also with the dock off.
-local dirs = { bin }
-for entry in os.getenv("PATH"):gmatch("[^:]+") do
-  if entry ~= bin then dirs[#dirs+1] = entry end
+if options.minimize ~= false then
+  local dirs = { bin }
+  for entry in os.getenv("PATH"):gmatch("[^:]+") do
+    if entry ~= bin then dirs[#dirs+1] = entry end
+  end
+  hl.env("PATH", table.concat(dirs, ":"))
 end
-hl.env("PATH", table.concat(dirs, ":"))
 
 if options.shortcuts then
   local function arrow(key)
@@ -50,20 +52,24 @@ if options.shortcuts then
 end
 
 if options.desktopKeys then
-  o.rebind("ALT + F4", "Close window", hl.dsp.window.close())
-  o.rebind("SUPER + E", "Open files", { omarchy = "files" })
-  o.rebind("SUPER + R", "Applications", { ipc = "omarchy.dock.apps" })
+  local keys = options.keys or {close="ALT + F4", files="SUPER + E", launcher="SUPER + R"}
+  if keys.close ~= "" then o.rebind(keys.close, "Close window", hl.dsp.window.close()) end
+  if keys.files ~= "" then o.rebind(keys.files, "Open files", {omarchy="files"}) end
+  if keys.launcher ~= "" then o.rebind(keys.launcher, "Applications", {ipc="omarchy.dock.apps"}) end
 end
 if options.mouse then
-  hl.config({ input = {follow_mouse=2}, cursor = {no_warps=true} })
+  hl.config({ input = {follow_mouse=2}, cursor = {no_warps=options.noWarps ~= false} })
 end
-if options.borders then
-  hl.config({general = {
-    resize_on_border = true, extend_border_grab_area = 10,
-    snap = {enabled=true, window_gap=10, monitor_gap=14, respect_gaps=false},
-  }})
+if options.grab or options.borders then
+  hl.config({general = {resize_on_border=true, extend_border_grab_area=options.grab or 10}})
+end
+if options.magnets or options.borders then
+  local gaps = options.magnets or {windowGap=10,monitorGap=14}
+  hl.config({general = {snap = {enabled=true, window_gap=gaps.windowGap,
+    monitor_gap=gaps.monitorGap, respect_gaps=false}}})
 end
 if options.touchpad then
-  hl.config({input = {touchpad = {natural_scroll=true, clickfinger_behavior=false}}})
+  hl.config({input = {touchpad = {natural_scroll=options.naturalScroll ~= false,
+    clickfinger_behavior=options.clickfinger == true}}})
 end
 require("hypr.desk.media")

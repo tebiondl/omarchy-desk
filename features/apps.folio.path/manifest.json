@@ -1,0 +1,25 @@
+{
+  "id": "apps.folio.path",
+  "version": 1,
+  "name": {
+    "en": "Folio path bar",
+    "es": "Barra de rutas de Folio"
+  },
+  "engine": "folio",
+  "requires": [],
+  "settings": {
+    "blankClick": {
+      "type": "boolean",
+      "default": true
+    },
+    "terminal": {
+      "type": "boolean",
+      "default": true
+    },
+    "keyword": {
+      "type": "string",
+      "maxLength": 128,
+      "default": "terminal"
+    }
+  }
+}

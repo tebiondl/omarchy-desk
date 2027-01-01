@@ -1,5 +1,7 @@
 -- Match the compositor state so restoring a window brings back its theme radius.
-hl.window_rule({name="desk-square-maximized", match={fullscreen_state_internal=1}, rounding=0})
+if (package.loaded["hypr.desk.options"] or {}).squareCorners ~= false then
+  hl.window_rule({name="desk-square-maximized", match={fullscreen_state_internal=1}, rounding=0})
+end
 
 -- Hyprland has one native maximized surface per workspace. Keep the others
 -- in their stacking order and transfer that slot before the next frame.
@@ -23,7 +25,7 @@ end
 -- Group members share the frame. Alt-Tab can target an inactive member
 -- and closing the selected tab can promote any remaining member.
 local function park(w, on)
-  if w.group and (o.has_tag(w,"desk-terminal") or o.has_tag(w,"desk-files")) then
+  if w.group and (o.has_tag(w,"desk-terminal") or (o.has_tag(w,"desk-files") or o.has_tag(w,"desk-app-tab"))) then
     for _, member in ipairs(w.group.members) do mark(member, parked, on) end
   else
     mark(w, parked, on)
@@ -136,7 +138,7 @@ end)
 
 hl.on("window.active", function(w)
   if not normal(w) or w.fullscreen ~= 0 then return end
-  if w.group and (o.has_tag(w,"desk-terminal") or o.has_tag(w,"desk-files")) then
+  if w.group and (o.has_tag(w,"desk-terminal") or (o.has_tag(w,"desk-files") or o.has_tag(w,"desk-app-tab"))) then
     for _, member in ipairs(w.group.members) do
       if o.has_tag(member, parked) then park(w,true); break end
     end

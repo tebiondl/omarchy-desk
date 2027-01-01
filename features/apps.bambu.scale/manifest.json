@@ -1,0 +1,17 @@
+{
+  "id": "apps.bambu.scale",
+  "version": 1,
+  "name": {
+    "en": "Bambu Flatpak scaling",
+    "es": "Escala del Flatpak de Bambu"
+  },
+  "engine": "bambu",
+  "requires": [],
+  "settings": {
+    "scale": {
+      "type": "string",
+      "default": "auto",
+      "pattern": "^(auto|1(\\.\\d{1,2})?|2(\\.0{1,2})?)$"
+    }
+  }
+}

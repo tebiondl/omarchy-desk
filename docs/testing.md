@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | `make test` | Linux, Bash, Make, C++20, Python 3.10+, Lua 5.4+ and luac | Snap geometry, tab detachment boundaries, mocked Lua events, config merging, rollback, safety checks, folders and translations |
 | `make test-tabs` | Qt 6 Quick Test, C++20 and PangoCairo | Render the strip at 150% scale, check hit targets, reordering and pointer offsets, and verify button counts when group metadata arrives late or tabs split. |
+| `./tests/folio-cmd` | Folio, Qt 6 Quick and Test, C++20 and pkg-config | Install in a temporary home, check blank space clicks in both panes, breadcrumb and arrow navigation, search and terminal arguments in offscreen Folio and remove the extension. |
 | `make check` | Omarchy build dependencies and Qt 6 Quick Test | Portable tests, native build, manifest validation, installation in a temporary home, simulated update recovery, Hyprland config verification and removal |
 | `make test-oled` | Omarchy, Hyprland headers, C++20, Qt 6 Quick Test, Mesa EGL and GLES 3.2 | Link all nine shaders with Hyprland's vertex shader, compare every output pixel at 1920×1200 and verify the bar, hover and fallback in offscreen Qt. |
 | `make render` | Omarchy, Sway, QtTest, Foot and Grim | Renders the widget, translations and snap guide on a private headless display. A stationary pointer must open one preview card while terminal metadata refreshes every 65 ms. |
@@ -70,3 +71,13 @@ Use a disposable Omarchy login with a matching Hyprland package and headers. Sav
 1. Check `./desk apps` in a fresh account and toggle each titlebar preset independently. Check the taskbar menu reflects each choice.
 2. With Zen selected in Omarchy, enable `./desk apps browser on`. Verify `omarchy-cmd-default-browser` and `xdg-mime query default x-scheme-handler/https` agree. Turn it off and compare the original MIME file.
 3. Enable `./desk apps bambu-scale auto` and open Bambu Studio from the desktop. On a 1920 × 1200 display at 150% with unscaled XWayland and a 40-unit bottom bar, expect GDK_SCALE=1 and GDK_DPI_SCALE=1.30. Check Device and Prepare, maximize and restore, and test file forwarding from Folio. Repeat with a fixed factor and then disable scaling. Confirm the original Flatpak launcher and any prior overrides remain intact.
+
+## Modular beta checks
+
+Run `./tests/modular` on Omarchy to test tray-only installation, changing menu mode, rollback, exact class matching, the Windows profile, repeat updates and removal. `make check` includes it. Run `python3 scripts/catalog-docs.py --check` for generated references.
+
+In a separate Hyprland session, enable the generic tabs feature with two classes containing different IDs. Give one a desktop launcher. Open two windows per class and an unrelated window. Expect two disjoint groups, two buttons for those groups and an independent unrelated window. Check the + button only where configured. Drag between mismatched classes and verify the drop is rejected. Test detaching, closing, a fresh login and switching off the feature.
+
+For the tray use inactive, hidden and active test icons, with and without menus. Exercise left, right, automatic and replacement modes, including Back, switching apps, dismissal, an item disappearing while selected, a narrow output and both horizontal bar positions. Check the original pin and hide state after removal.
+
+For migration, use a temporary home with a prior checkout. Disable file tabs and desktop keys, migrate, verify terminal tabs remain enabled and run update twice. Compare shell.json and hyprland.lua byte for byte with their pre-install versions after removal. A manual native tabs loader, a custom taskbar and a custom tray must survive a rejected installation untouched.

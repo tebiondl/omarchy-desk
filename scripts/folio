@@ -1,0 +1,7 @@
+#!/bin/sh
+# Keep the file chooser, previews and service modes on the stock launch path.
+case "${1-}" in
+    chooser|-*) exec /usr/bin/folio "$@" ;;
+esac
+export QT_PLUGIN_PATH="$HOME/.local/share/omarchy-desk/apps/folio${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+exec /usr/bin/folio -plugin desk-folio-cmd "$@"

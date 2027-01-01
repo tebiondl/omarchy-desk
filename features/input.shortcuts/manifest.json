@@ -1,0 +1,27 @@
+{
+  "id": "input.shortcuts",
+  "version": 1,
+  "name": {
+    "en": "Desktop shortcuts",
+    "es": "Atajos de escritorio"
+  },
+  "engine": "lua",
+  "requires": [],
+  "settings": {
+    "close": {
+      "type": "string",
+      "maxLength": 128,
+      "default": "ALT + F4"
+    },
+    "files": {
+      "type": "string",
+      "maxLength": 128,
+      "default": "SUPER + E"
+    },
+    "launcher": {
+      "type": "string",
+      "maxLength": 128,
+      "default": "SUPER + R"
+    }
+  }
+}

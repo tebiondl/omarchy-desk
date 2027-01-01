@@ -1,0 +1,11 @@
+{
+  "id": "apps.browser.links",
+  "version": 1,
+  "name": {
+    "en": "Direct browser links",
+    "es": "Enlaces directos al navegador"
+  },
+  "engine": "browser",
+  "requires": [],
+  "settings": {}
+}

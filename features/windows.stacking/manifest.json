@@ -1,0 +1,16 @@
+{
+  "id": "windows.stacking",
+  "version": 1,
+  "name": {
+    "en": "Raise and preserve maximized windows",
+    "es": "Orden y maximización"
+  },
+  "engine": "native",
+  "requires": [],
+  "settings": {
+    "squareCorners": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

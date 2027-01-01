@@ -1,0 +1,22 @@
+{
+  "id": "dock.visibility",
+  "version": 1,
+  "name": {
+    "en": "Dock visibility",
+    "es": "Visibilidad del dock"
+  },
+  "engine": "shell",
+  "requires": [],
+  "settings": {
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "off",
+        "always",
+        "first-app",
+        "hidden"
+      ],
+      "default": "off"
+    }
+  }
+}

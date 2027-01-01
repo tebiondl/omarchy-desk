@@ -46,7 +46,15 @@ inline void endSlide() {
 inline bool tabWindow(const PHLWINDOW& w) {
     return w && w->mapped() && w->m_ruleApplicator &&
            (w->m_ruleApplicator->m_tagKeeper.isTagged("desk-terminal") ||
-            w->m_ruleApplicator->m_tagKeeper.isTagged("desk-files"));
+            w->m_ruleApplicator->m_tagKeeper.isTagged("desk-files") ||
+            w->m_ruleApplicator->m_tagKeeper.isTagged("desk-app-tab"));
+}
+
+inline std::string launch(const PHLWINDOW& w) {
+    const auto& tags = w->m_ruleApplicator->m_tagKeeper;
+    if (tags.isTagged("desk-files")) return "omarchy-launch-files";
+    if (tags.isTagged("desk-terminal")) return "omarchy-launch-terminal";
+    return deskLaunch(w->metadata().appID());
 }
 
 inline CBox barBox(const PHLWINDOW& w) {
@@ -62,6 +70,39 @@ inline CBox barBox(const PHLWINDOW& w) {
     if (!bar) return {};
     auto box = g_pDecorationPositioner->getWindowDecorationBox(bar.get());
     return box.w >= 90 && box.h >= 18 && box.h <= 64 ? box : CBox{};
+}
+
+inline std::pair<PHLWINDOW, CBox> stripAt(Vector2D p) {
+    if (g_pSessionLockManager->isSessionLocked() || g_pInputManager->m_lastFocusOnLS ||
+        g_layoutManager->dragController()->target()) return {};
+    const auto w = Desktop::viewState()->hitTest().windowAt(p, Desktop::View::ALLOW_FLOATING |
+        Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
+    const auto strip = barBox(w);
+    if (strip.empty() || !strip.containsPoint(p) || w->hasPopupAt(p)) return {};
+    return {w, strip};
+}
+
+inline PHLWINDOWREF hovered;
+inline caption::Button hot = caption::Button::none;
+
+inline void updateHover(Vector2D p, bool enabled) {
+    PHLWINDOW next;
+    auto control = caption::Button::none;
+    if (enabled) {
+        const auto [w, strip] = stripAt(p);
+        if (w) {
+            const auto group = w->grouping().group();
+            const StripLayout layout(strip.w, strip.h, group->size(), group->getCurrentIdx());
+            control = layout.hit(p.x - strip.x, p.y - strip.y).captionButton();
+            if (control != caption::Button::none) next = w;
+        }
+    }
+    const auto old = hovered.lock();
+    if (old == next && hot == control) return;
+    hovered = next;
+    hot = control;
+    if (old && old->mapped()) g_pHyprRenderer->damageWindow(old);
+    if (next && next != old) g_pHyprRenderer->damageWindow(next);
 }
 
 // Hyprland handles a drop after input listeners run. Its native group bar
@@ -107,6 +148,7 @@ struct CachedStrip {
     int width = 0, height = 0, active = -1, count = 0;
     double scale = 0, radius = 0, slide = -1;
     bool maximized = false;
+    caption::Button hot = caption::Button::none;
     std::vector<std::string> labels;
 };
 inline std::vector<CachedStrip> cache;
@@ -160,7 +202,9 @@ inline void drawStrip(Event::SRenderStageEvent e) {
     saved.group = group;
     const bool maximized = Fullscreen::controller()->isFullscreen(w);
     const double radius = w->presentation().rounding();
-    bool changed = slide != saved.slide || radius != saved.radius || maximized != saved.maximized || !saved.texture || saved.width != box.w || saved.height != box.h ||
+    const auto highlight = hovered.lock() == w ? hot : caption::Button::none;
+    bool changed = highlight != saved.hot || slide != saved.slide || radius != saved.radius ||
+        maximized != saved.maximized || !saved.texture || saved.width != box.w || saved.height != box.h ||
         saved.active != active || saved.count != int(group->size()) || saved.scale != scale;
     saved.labels.resize(layout.count);
     for (int i = 0; i < layout.count; ++i) {
@@ -177,7 +221,8 @@ inline void drawStrip(Event::SRenderStageEvent e) {
         auto c = cairo_create(surface);
         cairo_scale(c, box.w / layout.right, box.h / layout.height);
         paintStrip(c, layout, saved.labels, active, maximized, radius, slide,
-                   w->m_ruleApplicator->m_tagKeeper.isTagged("desk-files"));
+                   w->m_ruleApplicator->m_tagKeeper.isTagged("desk-files"), highlight, !launch(w).empty(), w->m_ruleApplicator->m_tagKeeper.isTagged("desk-app-tab"));
+        saved.hot = highlight;
         saved.slide = slide;
         saved.radius = radius;
         saved.maximized = maximized;
@@ -254,13 +299,10 @@ inline void start(HANDLE handle) {
         moving.reset();
         pending = Action::none;
         endSlide();
-        if (info.cancelled || g_pSessionLockManager->isSessionLocked() || g_pInputManager->m_lastFocusOnLS ||
-            g_layoutManager->dragController()->target()) return;
+        if (info.cancelled) return;
         const auto p = g_pInputManager->getMouseCoordsInternal();
-        const auto w = Desktop::viewState()->hitTest().windowAt(p, Desktop::View::ALLOW_FLOATING |
-            Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
-        const auto strip = barBox(w);
-        if (strip.empty() || !strip.containsPoint(p) || w->hasPopupAt(p)) return;
+        const auto [w, strip] = stripAt(p);
+        if (!w) return;
         const auto group = w->grouping().group();
         const StripLayout layout(strip.w, strip.h, group->size(), group->getCurrentIdx());
         const auto hit = layout.hit(p.x - strip.x, p.y - strip.y);
@@ -271,10 +313,9 @@ inline void start(HANDLE handle) {
             if (!previous || previous != recipient || control != action) return;
             if (control == Action::close || control == Action::closeActive)
                 previous->sendClose(); // never kill the rest of the group
-            else if (control == Action::add)
+            else if (control == Action::add && !launch(previous).empty())
                 Config::Supplementary::executor()->spawn(
-                    previous->m_ruleApplicator->m_tagKeeper.isTagged("desk-files") ?
-                    "omarchy-launch-files" : "omarchy-launch-terminal");
+                    launch(previous));
             else if (control == Action::maximize)
                 (void)Config::Actions::fullscreenWindow(Fullscreen::FSMODE_MAXIMIZED, false, w);
             else if (control == Action::minimize)
@@ -316,6 +357,7 @@ inline void start(HANDLE handle) {
         }
     });
     motion = events.input.mouse.move.listen([](Vector2D p, Event::SCallbackInfo& info) {
+        updateHover(p, !info.cancelled && moving.expired() && drag.tab.expired());
         if (auto w = moving.lock(); w && (down - p).size() > 5) {
             moving.reset();
             lastClick.reset();
@@ -337,10 +379,11 @@ inline void start(HANDLE handle) {
         }
         if (drag.left < 0 && (p-down).size() < 5) return;
         const auto strip = barBox(w);
-        if (!outsideStrip(strip.x, strip.y, strip.w, strip.h, p.x, p.y)) {
+        if (!DESK_DETACH || !outsideStrip(strip.x, strip.y, strip.w, strip.h, p.x, p.y)) {
             const int active = group->getCurrentIdx(), size = group->size();
             StripLayout layout(strip.w, strip.h, size, active);
             layout.first = std::clamp(drag.first, 0, size-layout.count);
+            if (!DESK_REORDER) return;
             const int dest = layout.destination(p.x-strip.x, drag.grab.x, size);
             drag.first = layout.first = std::clamp(layout.first, std::max(0,dest-layout.count+1),
                                                    std::min(dest,size-layout.count));
@@ -398,6 +441,8 @@ inline void stop() {
     draggedTab.reset();
     render.reset();
     cache.clear();
+    hovered.reset();
+    hot = caption::Button::none;
     clicked.reset();
     moving.reset();
     lastClick.reset();

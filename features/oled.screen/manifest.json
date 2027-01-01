@@ -1,0 +1,18 @@
+{
+  "id": "oled.screen",
+  "version": 1,
+  "name": {
+    "en": "Screen pixel shift",
+    "es": "Desplazamiento global"
+  },
+  "engine": "shader",
+  "requires": [],
+  "settings": {
+    "seconds": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 3600,
+      "default": 240
+    }
+  }
+}

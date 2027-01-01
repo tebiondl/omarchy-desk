@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "features": {
+    "windows.floating": {
+      "enabled": true
+    },
+    "windows.focus": {
+      "enabled": true
+    },
+    "windows.stacking": {
+      "enabled": true
+    },
+    "windows.memory": {
+      "enabled": true
+    },
+    "windows.resize": {
+      "enabled": true
+    },
+    "windows.magnets": {
+      "enabled": true
+    },
+    "windows.snap": {
+      "enabled": true
+    },
+    "windows.guides": {
+      "enabled": true
+    },
+    "windows.titles": {
+      "enabled": true
+    },
+    "bar.position": {
+      "enabled": true
+    },
+    "dock.visibility": {
+      "enabled": true
+    },
+    "taskbar": {
+      "enabled": true
+    },
+    "desktop.menu": {
+      "enabled": true
+    },
+    "desktop.doubleClick": {
+      "enabled": true
+    },
+    "input.shortcuts": {
+      "enabled": true
+    },
+    "tray.apps": {
+      "enabled": true
+    }
+  }
+}

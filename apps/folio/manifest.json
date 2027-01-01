@@ -1,0 +1,14 @@
+{
+  "id": "desk/folio",
+  "version": 1,
+  "author": "Omarchy Desk contributors",
+  "classes": [
+    "folio",
+    "org.omarchy.folio"
+  ],
+  "compatibility": "Folio 0.8.7, Qt 6",
+  "features": [
+    "apps.folio.tabs",
+    "apps.folio.path"
+  ]
+}

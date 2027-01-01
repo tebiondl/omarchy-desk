@@ -1,0 +1,11 @@
+{
+  "id": "windows.titles",
+  "version": 1,
+  "name": {
+    "en": "Per-app titlebars",
+    "es": "Títulos por aplicación"
+  },
+  "engine": "lua",
+  "requires": [],
+  "settings": {}
+}

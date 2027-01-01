@@ -1,0 +1,16 @@
+{
+  "id": "windows.focus",
+  "version": 1,
+  "name": {
+    "en": "Click to focus",
+    "es": "Foco por clic"
+  },
+  "engine": "lua",
+  "requires": [],
+  "settings": {
+    "noWarps": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

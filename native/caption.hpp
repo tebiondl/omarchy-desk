@@ -28,6 +28,15 @@ constexpr Button bambuHit(double x, double y, double windowWidth, double surface
     return Button::drag;
 }
 
+inline void paintHover(cairo_t* c, Button hot, double right, double cellWidth, double h) {
+    if (hot == Button::none || hot == Button::drag || cellWidth <= 0) return;
+    if (hot == Button::close) cairo_set_source_rgb(c, .78, .12, .17);
+    else cairo_set_source_rgb(c, .23, .23, .23);
+    const int column = hot == Button::close ? 1 : hot == Button::maximize ? 2 : 3;
+    cairo_rectangle(c, right - column * cellWidth, 0, cellWidth, h);
+    cairo_fill(c);
+}
+
 inline void paint(cairo_t* c, Button hot, bool maximized, double radius) {
     // Match the 32x36 logical button cells of the Linux desktop app.
     constexpr double pi = std::numbers::pi;
@@ -41,12 +50,7 @@ inline void paint(cairo_t* c, Button hot, bool maximized, double radius) {
     cairo_clip(c);
     cairo_set_source_rgb(c, .09, .09, .09);
     cairo_paint(c);
-    if (hot != Button::none) {
-        if (hot == Button::close) cairo_set_source_rgb(c, .78, .12, .17);
-        else cairo_set_source_rgb(c, .23, .23, .23);
-        cairo_rectangle(c, 32*(static_cast<int>(hot)-1), 0, 32, height);
-        cairo_fill(c);
-    }
+    paintHover(c, hot, width, width/3, height);
     cairo_set_source_rgb(c, .95, .95, .96);
     cairo_set_line_width(c, 1.25);
     cairo_move_to(c, 11, 22); cairo_line_to(c, 21, 22);

@@ -1,0 +1,20 @@
+{
+  "id": "windows.guides",
+  "version": 1,
+  "name": {
+    "en": "Snap preview",
+    "es": "Guías de ajuste"
+  },
+  "engine": "desktop",
+  "requires": [
+    "windows.snap"
+  ],
+  "settings": {
+    "opacity": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 1,
+      "default": 0.19
+    }
+  }
+}

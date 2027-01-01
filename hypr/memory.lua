@@ -1,3 +1,4 @@
+local settings = (package.loaded["hypr.desk.options"] or {}).remember or {}
 local geo = require("hypr.desk.geometry")
 local file = os.getenv("HOME") .. "/.local/state/omarchy-desk/windows"
 local records, entries, primary = {}, {}, {}
@@ -56,15 +57,15 @@ hl.on("window.open",function(w)
   local address, r = w.address, records[id]
   hl.timer(function()
     local win = hl.get_window("address:" .. address)
-    if win and (o.has_tag(win,"desk-terminal") or o.has_tag(win,"desk-files")) and win.group and win.group.size > 1 then return end
+    if win and (o.has_tag(win,"desk-terminal") or (o.has_tag(win,"desk-files") or o.has_tag(win,"desk-app-tab"))) and win.group and win.group.size > 1 then return end
     if not eligible(win) or not win.mapped or win.fullscreen ~= 0 or primary[id] ~= address then return end
     local header = hl.plugin.hyprbars and not o.has_tag(win,"desk-hide-titlebar") and hl.get_config("plugin.hyprbars.bar_height") or 0
     local p = geo.clamp(r,geo.area(win.monitor),tonumber(header) or 0)
     if not p then return end
-    hl.dispatch(hl.dsp.window.resize({window=win,relative=false,x=p.w,y=p.h}))
-    hl.dispatch(hl.dsp.window.move({window=win,relative=false,x=p.x,y=p.y}))
+    if settings.size ~= false then hl.dispatch(hl.dsp.window.resize({window=win,relative=false,x=p.w,y=p.h})) end
+    if settings.position ~= false then hl.dispatch(hl.dsp.window.move({window=win,relative=false,x=p.x,y=p.y})) end
     local cover, active = win.workspace.fullscreen_window, hl.get_active_window()
-    if r.max and (not cover or (cover.fullscreen == 1 and active and active.address == win.address)) then
+    if settings.maximized ~= false and r.max and (not cover or (cover.fullscreen == 1 and active and active.address == win.address)) then
       hl.dispatch(hl.dsp.window.fullscreen({window=win,mode="maximized",action="set"}))
       if hl.plugin.desk_stack then hl.plugin.desk_stack.settle(win, true) end
     end

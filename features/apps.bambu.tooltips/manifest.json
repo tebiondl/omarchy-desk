@@ -1,0 +1,11 @@
+{
+  "id": "apps.bambu.tooltips",
+  "version": 1,
+  "name": {
+    "en": "Bambu tooltips",
+    "es": "Etiquetas de Bambu Studio"
+  },
+  "engine": "lua",
+  "requires": [],
+  "settings": {}
+}

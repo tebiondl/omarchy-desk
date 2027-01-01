@@ -1,0 +1,11 @@
+{
+  "id": "apps.folio.tabs",
+  "version": 1,
+  "name": {
+    "en": "Folder tabs",
+    "es": "Pestañas de carpetas"
+  },
+  "engine": "native",
+  "requires": [],
+  "settings": {}
+}

@@ -51,6 +51,14 @@ TestCase {
     a.win.lastIpcObject.grouped = ["0x3"]
     compare(Safe.collapseTabs(items),[a,term,b])
   }
+  function test_customClasses() {
+    const a=tab(1,false,["0x1","0x2"]), b=tab(2,true,["0x1","0x2"])
+    const other=tab(3,false,[])
+    for (const t of [a,b,other]) t.win.lastIpcObject.tags = ["desk-app-tab*"]
+    a.key = b.key = "org.example.Demo"
+    other.key = "org.example.Second"
+    compare(Safe.collapseTabs([a,b,other]), [b,other])
+  }
   function test_unmanaged() {
     const group = ["0x1", "0x2"]
     const items = [tab(1, false, group), tab(0, true, group)]

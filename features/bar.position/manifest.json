@@ -1,0 +1,22 @@
+{
+  "id": "bar.position",
+  "version": 1,
+  "name": {
+    "en": "Bar position",
+    "es": "Posición de la barra"
+  },
+  "engine": "shell",
+  "requires": [],
+  "settings": {
+    "position": {
+      "type": "string",
+      "enum": [
+        "bottom",
+        "top",
+        "left",
+        "right"
+      ],
+      "default": "bottom"
+    }
+  }
+}

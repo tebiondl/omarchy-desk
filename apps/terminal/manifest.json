@@ -1,0 +1,19 @@
+{
+  "id": "desk/terminal",
+  "version": 1,
+  "author": "Omarchy Desk contributors",
+  "classes": [
+    "foot",
+    "org.codeberg.dnkl.foot",
+    "org.omarchy.terminal",
+    "kitty",
+    "Alacritty",
+    "com.mitchellh.ghostty",
+    "wezterm",
+    "org.wezfurlong.wezterm"
+  ],
+  "compatibility": "Foot tested, other listed IDs matched",
+  "features": [
+    "apps.terminal.tabs"
+  ]
+}

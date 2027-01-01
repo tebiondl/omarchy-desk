@@ -34,6 +34,8 @@ int main() {
     assert(l.hit(758,15).action == Action::maximize);
     assert(l.hit(714,15).action == Action::minimize);
     assert(l.hit(670,15).action == Action::none);
+    assert(l.hit(6+l.width-15,15).captionButton() == Button::none);
+    assert(l.hit(l.plus,15).captionButton() == Button::none);
     // A one-tab window has two distinct move handles. Only the tab can join.
     StripLayout single(650, 28, 1, 0);
     assert(single.hit(63, 14).action == Action::select);
@@ -59,10 +61,11 @@ int main() {
     cairo_scale(cr,1.5,1.5);
     paintStrip(cr,l,{"Terminal", "bash  ~ / Coding", "Servidor de desarrollo local — proyecto"},1);
     cairo_surface_flush(surface);
-    auto alpha = [&](int x, int y) {
+    auto pixel = [&](int x, int y) {
         auto row = cairo_image_surface_get_data(surface) + y*cairo_image_surface_get_stride(surface);
-        return reinterpret_cast<const uint32_t*>(row)[x] >> 24;
+        return reinterpret_cast<const uint32_t*>(row)[x];
     };
+    auto alpha = [&](int x, int y) { return pixel(x,y) >> 24; };
     for (int x : {0, 1229}) {
         assert(alpha(x,0)==0);
         assert(alpha(x,15)==255 && alpha(x,41)==255);
@@ -77,6 +80,28 @@ int main() {
     auto row = cairo_image_surface_get_data(surface) + 25*cairo_image_surface_get_stride(surface);
     assert(reinterpret_cast<const uint32_t*>(row)[30] == 0xffffcf79);
     assert(cairo_surface_write_to_png(surface,"build/folders.png")==CAIRO_STATUS_SUCCESS);
+    // At 150% scale, compare each cell with ChatGPT's background, away from the glyphs.
+    for (int width : {260, 820}) {
+        StripLayout bar(width, 28, 1, 0);
+        for (bool folders : {false, true}) {
+            for (int cell : {0, 1, 2, 3}) {
+                const auto hot = bar.hit(width-(2.5-cell)*bar.button,14).captionButton();
+                const auto expected = hit(cell*32+16,18);
+                assert(hot == expected);
+                cairo_save(cr);
+                desk::caption::paint(cr, expected, false, 0);
+                cairo_restore(cr);
+                cairo_surface_flush(surface);
+                const auto reference = pixel(cell*48+6, 6);
+                paintStrip(cr,bar,{"Test"},0,true,8,-1,folders,hot);
+                cairo_surface_flush(surface);
+                for (int i=0; i<3; ++i) {
+                    const int x = (width-(3-i)*bar.button+4)*1.5;
+                    assert(pixel(x,6) == (i == cell ? reference : 0xff12141d));
+                }
+            }
+        }
+    }
     cairo_destroy(cr);
     cairo_surface_destroy(surface);
 }

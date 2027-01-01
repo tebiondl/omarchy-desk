@@ -1,0 +1,14 @@
+{
+  "id": "desk/bambu",
+  "version": 1,
+  "author": "Omarchy Desk contributors",
+  "classes": [
+    "BambuStudio"
+  ],
+  "compatibility": "XWayland, Flatpak 2.9.2.65",
+  "features": [
+    "apps.bambu.controls",
+    "apps.bambu.tooltips",
+    "apps.bambu.scale"
+  ]
+}

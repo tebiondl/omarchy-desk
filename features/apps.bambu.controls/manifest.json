@@ -1,0 +1,20 @@
+{
+  "id": "apps.bambu.controls",
+  "version": 1,
+  "name": {
+    "en": "Bambu Studio controls",
+    "es": "Controles de Bambu Studio"
+  },
+  "engine": "native",
+  "requires": [],
+  "settings": {
+    "buttons": {
+      "type": "boolean",
+      "default": true
+    },
+    "drag": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

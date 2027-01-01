@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run DBUS_SESSION_BUS_ADDRESS=disabled:
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
+export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software FOLIO_PLUGINS_PATH=$tmp/empty
+mkdir -m 700 "$tmp"/{run,empty,generic,terminal} "$tmp/Demo con espacios"
+./desk apps folio-cmd on
+export PATH="$tmp/.local/bin:$PATH"
+cat > "$tmp/.local/bin/xdg-terminal-exec" <<'STUB'
+#!/bin/sh
+printf '%s\n' "$@" >> "$HOME/launches"
+STUB
+chmod +x "$tmp/.local/bin/xdg-terminal-exec"
+echo '{"Keys":["folio-test"]}' > "$tmp/test.json"
+"$(pkg-config --variable=libexecdir Qt6Core)/moc" $(pkg-config --cflags Qt6Quick) -I"$tmp" tests/folio_cmd.cpp -o "$tmp/folio_cmd.moc"
+"${CXX:-g++}" -shared -fPIC -I"$tmp" tests/folio_cmd.cpp -o "$tmp/generic/test.so" $(pkg-config --cflags --libs Qt6Quick Qt6Test)
+QT_PLUGIN_PATH=$tmp QT_QPA_GENERIC_PLUGINS=folio-test timeout 10s folio "$tmp/Demo con espacios"
+printf '%s\n' "--dir=$tmp/Demo con espacios" "--dir=$tmp/terminal" | diff -u - "$tmp/launches"
+./desk apps folio-cmd off
+test ! -e "$tmp/.local/bin/folio"
+test ! -e "$tmp/.local/share/omarchy-desk/apps/folio/generic/desk-folio-cmd.so"
+echo "Folio path commands OK"

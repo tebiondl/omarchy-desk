@@ -1,0 +1,24 @@
+{
+  "id": "windows.magnets",
+  "version": 1,
+  "name": {
+    "en": "Magnetic edges",
+    "es": "Bordes magnéticos"
+  },
+  "engine": "lua",
+  "requires": [],
+  "settings": {
+    "windowGap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 80,
+      "default": 10
+    },
+    "monitorGap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 80,
+      "default": 14
+    }
+  }
+}

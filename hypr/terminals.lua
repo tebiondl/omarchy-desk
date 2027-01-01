@@ -4,19 +4,23 @@ local options = package.loaded["hypr.desk.options"] or {}
 local classes = [[^(foot|org\.codeberg\.dnkl\.foot|org\.omarchy\.terminal|kitty|Alacritty|com\.mitchellh\.ghostty|wezterm|org\.wezfurlong\.wezterm)$]]
 local function tab_window(w)
   return w and w.mapped and w.floating and w.workspace and not w.pinned
-    and (o.has_tag(w, "desk-terminal") or o.has_tag(w, "desk-files"))
+    and (o.has_tag(w, "desk-terminal") or (o.has_tag(w, "desk-files") or o.has_tag(w,"desk-app-tab")))
     and not o.has_tag(w, "pip")
 end
 
 -- Keep initial placement independent of the focused group. A late open event
 -- is the only time we add a tab. Moving or focusing a detached tab is inert.
 if options.terminalTabs ~= false then
-  hl.window_rule({name="desk-terminal-tabs", match={class=classes, modal=false},
+  hl.window_rule({name="desk-terminal-tabs", match={class=options.terminalPattern or classes, modal=false},
                   tag="+desk-terminal", group="barred"})
 end
 if options.fileTabs ~= false then
-  hl.window_rule({name="desk-file-tabs", match={class=[[^(folio|org\.omarchy\.folio)$]], modal=false},
+  hl.window_rule({name="desk-file-tabs", match={class=options.filePattern or [[^(folio|org\.omarchy\.folio)$]], modal=false},
                   tag="+desk-files", group="barred"})
+end
+for index, pattern in ipairs(options.tabPatterns or {}) do
+  hl.window_rule({name="desk-app-tabs-"..index, match={class=pattern, modal=false},
+                  tag="+desk-app-tab", group="barred"})
 end
 -- Desk handles tab drops locally. Leave unrelated Hyprland groups alone.
 local bar = {enabled=true, disable_when_only=false}
@@ -93,6 +97,7 @@ local function available(w, incoming)
   if not tab_window(w) or w.address == incoming.address or w.class ~= incoming.class then return false end
   if w.workspace.name ~= "special:minimized" and
       (w.workspace.id < 1 or w.hidden or not o.has_tag(w,"omarchy-floating-workspace")) then return false end
+  if options.groupAcrossWorkspaces == false and w.workspace.id ~= incoming.workspace.id then return false end
   local group = w.group
   if group then
     if group.locked or group.denied or not group.current or group.current.address ~= w.address then return false end
@@ -117,7 +122,7 @@ hl.on("window.open", function(w)
   for _,candidate in ipairs(hl.get_windows()) do
     if available(candidate, w) and (not host or rank(candidate) < rank(host)) then host = candidate end
   end
-  if not host then return first_tab(w) end
+  if not host or options.autoGroup == false then return first_tab(w) end
 
   -- Moving the group out of the minimized workspace first keeps all tabs
   -- reachable and leaves their running shells in their original directories.

@@ -13,10 +13,12 @@ Item {
   property string appId: ""
   property string appName: ""
   property bool failed: false
+  property bool forced: false
   readonly property bool opened: !!target && !!bar && !bar.sessionLocked
 
   function close() { target = null }
-  function show(tile, id, name) {
+  function show(tile, id, name, managed) {
+    forced = !!managed
     if (target === tile) { close(); return }
     if (!id || id.length > 255 || /[\x00-\x1f\x7f]/.test(id) || save.running) return
     failed = false
@@ -67,9 +69,9 @@ Item {
         id: hideBar
         width: parent.width
         label: strings.t("hideTitlebar")
-        description: strings.t("titlebarScope")
-        checked: menu.appId !== "" && rules.text().split("\n").includes(menu.appId)
-        enabled: !save.running
+        description: strings.t(menu.forced ? "managedTitle" : "titlebarScope")
+        checked: menu.forced || menu.appId !== "" && rules.text().split("\n").includes(menu.appId)
+        enabled: !menu.forced && !save.running
         Accessible.name: label
         Accessible.role: Accessible.CheckBox
         Accessible.checked: checked

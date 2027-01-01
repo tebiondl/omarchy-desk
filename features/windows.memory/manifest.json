@@ -1,0 +1,24 @@
+{
+  "id": "windows.memory",
+  "version": 1,
+  "name": {
+    "en": "Remember windows",
+    "es": "Recordar ventanas"
+  },
+  "engine": "lua",
+  "requires": [],
+  "settings": {
+    "position": {
+      "type": "boolean",
+      "default": true
+    },
+    "size": {
+      "type": "boolean",
+      "default": true
+    },
+    "maximized": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

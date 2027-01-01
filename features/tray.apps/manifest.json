@@ -1,0 +1,45 @@
+{
+  "id": "tray.apps",
+  "version": 1,
+  "name": {
+    "en": "Background apps",
+    "es": "Aplicaciones en segundo plano"
+  },
+  "engine": "tray",
+  "requires": [],
+  "settings": {
+    "menuMode": {
+      "type": "string",
+      "enum": [
+        "side",
+        "replace"
+      ],
+      "default": "side"
+    },
+    "menuSide": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "left",
+        "right"
+      ],
+      "default": "auto"
+    },
+    "primaryClick": {
+      "type": "string",
+      "enum": [
+        "menu",
+        "activate"
+      ],
+      "default": "menu"
+    },
+    "closeAfterAction": {
+      "type": "boolean",
+      "default": true
+    },
+    "includeWidgets": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "apps.chatgpt.controls",
+  "version": 1,
+  "name": {
+    "en": "ChatGPT controls",
+    "es": "Botones de ChatGPT"
+  },
+  "engine": "native",
+  "requires": [],
+  "settings": {
+    "buttons": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

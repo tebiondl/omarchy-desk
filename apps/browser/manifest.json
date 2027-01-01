@@ -1,0 +1,10 @@
+{
+  "id": "desk/browser",
+  "version": 1,
+  "author": "Omarchy Desk contributors",
+  "classes": [],
+  "compatibility": "XDG HTTP and HTTPS defaults",
+  "features": [
+    "apps.browser.links"
+  ]
+}

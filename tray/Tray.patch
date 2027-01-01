@@ -1,0 +1,321 @@
+--- Tray.qml
++++ Tray.qml
+@@ -1,3 +1,4 @@
+ import Quickshell
++import Quickshell.Hyprland
+ import QtQuick
+ import QtQuick.Controls
+@@ -15,7 +16,28 @@
+   property bool expanded: false
+   property bool managePopupOpen: false
++  property bool appsMode: false
++  property bool replaceMenu: false
++  property bool onLeft: false
++  function selectPosition() {
++    const room = trayMenuPopup.contentWidth + trayMenuPopup.gap + managePopup.margin
++    const left = managePopup.anchor.rect.x >= room
++    const right = managePopup.anchor.rect.x + managePopup.width + room <= managePopup.screenW
++    replaceMenu = setting("menuMode", "side") === "replace" || !(left || right)
++    onLeft = left && (!right || setting("menuSide", "auto") === "left")
++  }
++  readonly property var listedItems: appsMode ? allItems.filter(item => classifyItem(item) !== "hidden") : allItems
++  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+   property bool trayMenuOpen: false
+   property var activeTrayItem: null
+   property var activeTrayAnchor: null
++  readonly property bool sideMenu: activeTrayAnchor === root
++  readonly property bool replacing: sideMenu && replaceMenu && trayMenuOpen
++  Keys.onEscapePressed: {
++    if (trayMenuOpen) trayMenuOpen = false
++    else close()
++  }
++  onListedItemsChanged: {
++    if (sideMenu && trayMenuOpen && !listedItems.includes(activeTrayItem)) trayMenuOpen = false
++  }
+   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
+@@ -40,10 +62,11 @@
+   readonly property int sectionCount: bar && bar.layoutConfig && Array.isArray(bar.layoutConfig.tray) ? bar.layoutConfig.tray.length : 0
+   readonly property real sectionExtent: sectionHost ? (vertical ? sectionHost.implicitHeight : sectionHost.implicitWidth) : 0
+-  readonly property bool hasDrawer: allItems.length > 0 || sectionCount > 0 || barDragging
++  readonly property bool hasDrawer: !vertical || allItems.length > 0 || sectionCount > 0 || barDragging
+   readonly property int drawerExtent: drawerCount * trayItemExtent + Math.max(0, drawerCount - 1) * trayItemGap + sectionExtent
+   // A widget being dragged along the bar opens the drawer, to show where it
+   // can go, and so does any panel open from the tray or the tray section.
+   readonly property bool barDragging: !!bar && bar.traySectionDragActive === true
+-  readonly property bool holdOpen: trayMenuOpen || managePopupOpen || barDragging || (!!bar && bar.traySectionPopoutOpen === true)
++  readonly property bool holdOpen: (trayMenuOpen && activeTrayAnchor !== root) || (managePopupOpen && !appsMode)
++    || barDragging || (!!bar && bar.traySectionPopoutOpen === true)
+   // The mark under the bar sits under the icon whose menu is open.
+   readonly property Item openPanelIndicatorItem: trayMenuOpen ? activeTrayAnchor : null
+@@ -166,4 +189,5 @@
+     // otherwise get torn down.
+     resetTrayMenu()
++    if (anchorItem === root) selectPosition()
+     activeTrayItem = item
+     activeTrayAnchor = anchorItem
+@@ -210,5 +234,6 @@
+       var item = values[i]
+       if (item.status === Status.Passive) continue
+-      if (ownedByOmarchy(item)) continue
++      // The app list also includes apps with a separate Omarchy widget.
++      if (ownedByOmarchy(item) && (category === "drawer" || root.vertical || !root.setting("includeWidgets",true))) continue
+       if (category === "all") {
+         result.push(item)
+@@ -314,8 +339,4 @@
+         visible: root.hasDrawer
+ 
+-        HoverHandler {
+-          onHoveredChanged: root.expanded = hovered
+-        }
+-
+         BarIconButton {
+           id: expandIcon
+@@ -324,7 +345,14 @@
+           height: implicitHeight
+           x: root.fixedAtStart ? root.revealExtent : 0
+-          text: root.fixedAtStart ? "\uf054" : "\uf053"
++          text: (root.bar?.position === "top") !== root.managePopupOpen ? "\uf078" : "\uf077"
++          tooltipText: strings.t("apps")
+           onPressed: function(button) {
+-            if (button === Qt.LeftButton || button === Qt.RightButton) root.managePopupOpen = !root.managePopupOpen
++            if (button !== Qt.LeftButton && button !== Qt.RightButton) return
++            const apps = button === Qt.LeftButton
++            const show = !root.managePopupOpen || root.appsMode !== apps
++            root.trayMenuOpen = false
++            root.appsMode = apps
++            manageFlick.contentY = 0
++            root.managePopupOpen = show
+           }
+         }
+@@ -417,4 +445,5 @@
+           textRotation: 90
+           onPressed: function(button) {
++            root.appsMode = false
+             if (button === Qt.LeftButton || button === Qt.RightButton) root.managePopupOpen = !root.managePopupOpen
+           }
+@@ -476,14 +505,36 @@
+   }
+ 
++  // The focus grab includes the bar so its buttons still receive clicks.
++  // Observe presses passively and leave the tray's own toggle to its button.
++  MouseArea {
++    parent: root.QsWindow.contentItem
++    anchors.fill: parent
++    z: 1
++    visible: root.managePopupOpen || root.trayMenuOpen
++    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
++    onPressed: function(mouse) {
++      mouse.accepted = false
++      if (!root.contains(root.mapFromItem(this, mouse.x, mouse.y))) root.close()
++    }
++  }
++
++  // Give the list and the menu a single outside-click boundary.
++  HyprlandFocusGrab {
++    active: root.managePopupOpen
++    windows: [managePopup, trayMenuPopup, root.QsWindow.window]
++    onCleared: root.close()
++  }
++
+   PopupCard {
+     id: managePopup
++    triggerMode: "hover"
+     anchorItem: root
+     owner: root
+     bar: root.bar
+-    open: root.managePopupOpen
+-    onVisibleChanged: if (!visible) manageFlick.contentY = 0
+-    contentWidth: managePopup.fittedContentWidth(Style.space(300))
++    open: root.managePopupOpen && !root.replacing
++    onVisibleChanged: if (!visible && !root.managePopupOpen) manageFlick.contentY = 0
++    contentWidth: managePopup.fittedContentWidth(Style.space(root.appsMode ? 264 : 330))
+     contentHeight: managePopup.fittedContentHeight(
+-      manageHeader.implicitHeight + (root.allItems.length > 0 ? manageColumn.spacing + manageListColumn.implicitHeight : 0),
++      manageHeader.implicitHeight + (root.listedItems.length > 0 ? manageColumn.spacing + manageListColumn.implicitHeight : 0),
+       Style.space(420)
+     )
+@@ -500,5 +551,7 @@
+ 
+         Text {
+-          text: Commons.I18n.t("tray.title")
++          text: root.appsMode ? strings.t("apps") : Commons.I18n.t("tray.title")
++          width: parent.width
++          wrapMode: Text.WordWrap
+           textFormat: Text.PlainText
+           color: root.foreground
+@@ -509,4 +562,5 @@
+ 
+         Text {
++          visible: !root.appsMode
+           text: Commons.I18n.t("tray.help")
+           textFormat: Text.PlainText
+@@ -519,6 +573,8 @@
+ 
+         Text {
+-          visible: root.allItems.length === 0
+-          text: Commons.I18n.t("tray.empty")
++          visible: root.listedItems.length === 0
++          text: root.appsMode ? strings.t("empty") : Commons.I18n.t("tray.empty")
++          width: parent.width
++          wrapMode: Text.WordWrap
+           textFormat: Text.PlainText
+           color: Qt.darker(root.foreground, 1.5)
+@@ -531,5 +587,5 @@
+       Flickable {
+         id: manageFlick
+-        visible: root.allItems.length > 0
++        visible: root.listedItems.length > 0
+         width: manageColumn.width
+         height: Math.max(0, manageColumn.height - manageHeader.height - manageColumn.spacing)
+@@ -557,5 +613,5 @@
+ 
+           Repeater {
+-            model: root.allItems
++            model: root.listedItems
+             delegate: Item {
+               id: rowRoot
+@@ -578,10 +634,18 @@
+               readonly property bool isHidden: root.hiddenIds.indexOf(itemId) !== -1
+ 
++              Rectangle {
++                anchors.fill: parent
++                visible: appMouse.containsMouse || (root.sideMenu && root.trayMenuOpen && root.activeTrayItem === rowRoot.modelData)
++                color: Style.hoverFillFor(root.foreground, root.foreground)
++                radius: Style.cornerRadius
++              }
++
+               TrayIcon {
+                 id: rowIcon
+                 anchors.verticalCenter: parent.verticalCenter
+                 anchors.left: parent.left
+-                width: 16
+-                height: 16
++                anchors.leftMargin: root.appsMode ? Style.space(6) : 0
++                width: root.appsMode ? Style.space(20) : 16
++                height: width
+                 icon: rowRoot.modelData.icon
+               }
+@@ -592,10 +656,10 @@
+                 anchors.left: rowIcon.right
+                 anchors.leftMargin: Style.space(10)
+-                anchors.right: rowHideBtn.left
++                anchors.right: root.appsMode ? menuHint.left : rowHideBtn.left
+                 anchors.rightMargin: Style.space(8)
+                 text: rowRoot.displayName
+                 color: root.foreground
+                 font.family: root.fontFamily
+-                font.pixelSize: Style.font.bodySmall
++                font.pixelSize: root.appsMode ? Style.font.body : Style.font.bodySmall
+                 elide: Text.ElideRight
+               }
+@@ -603,4 +667,5 @@
+               Button {
+                 id: rowPinBtn
++                visible: !root.appsMode
+                 anchors.verticalCenter: parent.verticalCenter
+                 anchors.right: parent.right
+@@ -617,4 +682,5 @@
+               Button {
+                 id: rowHideBtn
++                visible: !root.appsMode
+                 anchors.verticalCenter: parent.verticalCenter
+                 anchors.right: rowPinBtn.left
+@@ -629,4 +695,41 @@
+                 onClicked: root.toggleHide(rowRoot.itemId)
+               }
++
++              Text {
++                id: menuHint
++                anchors.right: parent.right
++                anchors.rightMargin: Style.space(8)
++                anchors.verticalCenter: parent.verticalCenter
++                textFormat: Text.PlainText
++                text: root.appsMode && rowRoot.modelData.hasMenu ? (trayMenuPopup.leftSide ? "‹" : "›") : ""
++                font.family: root.fontFamily
++                font.pixelSize: Style.font.subtitle
++                color: root.foreground
++              }
++
++              MouseArea {
++                id: appMouse
++                anchors.fill: parent
++                enabled: root.appsMode
++                hoverEnabled: true
++                cursorShape: Qt.PointingHandCursor
++                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
++                onClicked: function(mouse) {
++                  const app = rowRoot.modelData
++                  if (mouse.button !== Qt.MiddleButton && app.hasMenu && app.menu
++                      && (app.onlyMenu || mouse.button === Qt.RightButton || root.setting("primaryClick","menu") === "menu")) {
++                    if (root.trayMenuOpen && root.activeTrayItem === app)
++                      root.trayMenuOpen = false
++                    else
++                      root.openTrayMenu(app, root, mouse)
++                    return
++                  }
++                  root.close()
++                  if (mouse.button === Qt.MiddleButton) app.secondaryActivate()
++                  else if (mouse.button === Qt.RightButton || app.onlyMenu)
++                    root.openTrayMenu(app, root, { x: root.width / 2, y: 0 })
++                  else app.activate()
++                }
++              }
+             }
+           }
+@@ -643,7 +746,24 @@
+   PopupCard {
+     id: trayMenuPopup
++    // Both cards anchor to the bar. Only the list registers as its popout.
++    readonly property int gap: Style.space(6)
++    readonly property bool leftSide: root.onLeft
++    readonly property bool bottom: root.bar?.position === "bottom"
+     anchorItem: root.activeTrayAnchor || root
+     owner: root
+-    bar: root.bar
++    bar: root.sideMenu && !root.replaceMenu ? null : root.bar
++    triggerMode: root.sideMenu ? "hover" : "click"
++    anchor.edges: !root.sideMenu || root.replaceMenu ? Edges.Top | Edges.Left :
++      (leftSide ? Edges.Left : Edges.Right) | (bottom ? Edges.Bottom : Edges.Top)
++    anchor.gravity: !root.sideMenu || root.replaceMenu ? Edges.Bottom | Edges.Right :
++      (leftSide ? Edges.Left : Edges.Right) | (bottom ? Edges.Top : Edges.Bottom)
++    anchor.adjustment: root.sideMenu ? PopupAdjustment.FlipX | PopupAdjustment.Slide : PopupAdjustment.Slide
++    anchor.rect.width: root.sideMenu && !root.replaceMenu ? managePopup.width + 2 * gap : 1
++    anchor.rect.height: root.sideMenu && !root.replaceMenu ? managePopup.height : 1
++    anchor.onAnchoring: {
++      if (!root.sideMenu || root.replaceMenu) return
++      trayMenuPopup.anchor.rect.x = managePopup.anchor.rect.x - gap
++      trayMenuPopup.anchor.rect.y = managePopup.anchor.rect.y
++    }
+     open: root.trayMenuOpen
+     // The card fades out over 140ms (visible stays true for that whole time --
+@@ -674,5 +794,5 @@
+       Column {
+         id: menuHeader
+-        visible: root.submenuDepth > 0
++        visible: root.submenuDepth > 0 || root.replacing
+         width: trayMenuLayout.width
+         spacing: 0
+@@ -709,5 +829,5 @@
+             anchors.right: parent.right
+             anchors.rightMargin: Style.space(10)
+-            text: root.currentTitle
++            text: root.submenuDepth ? root.currentTitle : strings.t("back")
+             color: root.foreground
+             font.family: root.fontFamily
+@@ -726,5 +846,6 @@
+               // the top (same ordering as the row delegate below).
+               trayMenuFlick.contentY = 0
+-              root.leaveSubmenu()
++              if (root.submenuDepth) root.leaveSubmenu()
++              else root.trayMenuOpen = false
+             }
+           }
+@@ -884,5 +1005,6 @@
+                   } else {
+                     menuRow.modelData.triggered()
+-                    root.close()
++                    if (!root.sideMenu || root.setting("closeAfterAction",true)) root.close()
++                    else root.trayMenuOpen = false
+                   }
+                 }

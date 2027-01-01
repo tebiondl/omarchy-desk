@@ -14,11 +14,13 @@ test:
 	lua tests/terminals.lua
 	lua tests/media.lua
 	python3 -m unittest discover -s tests -v
+	python3 scripts/catalog-docs.py --check
 	bash -n scripts/omarchy-hyprland-window-minimize
 	bash -n scripts/post-update
 
 check: test test-tabs
 	./tests/integration stock
+	./tests/modular
 
 test-oled:
 	./tests/shift-render

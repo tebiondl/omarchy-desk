@@ -1,0 +1,34 @@
+{
+  "id": "oled.bar",
+  "version": 1,
+  "name": {
+    "en": "Dim or move bar",
+    "es": "Atenuar o mover la barra"
+  },
+  "engine": "tasks",
+  "requires": [
+    "taskbar"
+  ],
+  "settings": {
+    "dim": {
+      "type": "boolean",
+      "default": true
+    },
+    "shift": {
+      "type": "boolean",
+      "default": true
+    },
+    "dimOpacity": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 1,
+      "default": 0.78
+    },
+    "seconds": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 3600,
+      "default": 240
+    }
+  }
+}

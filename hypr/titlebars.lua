@@ -26,7 +26,7 @@ local function apply(w)
 end
 
 function o.desk_refresh_titlebars()
-  local file = io.open(path, "r")
+  local file = options.readHidden ~= false and io.open(path, "r")
   hidden = {}
   if file then
     for id in file:lines() do
@@ -34,6 +34,7 @@ function o.desk_refresh_titlebars()
     end
     file:close()
   end
+  for id, enabled in pairs(options.forcedTitles or {}) do hidden[id] = enabled end
   for _,w in ipairs(hl.get_windows()) do apply(w) end
 end
 

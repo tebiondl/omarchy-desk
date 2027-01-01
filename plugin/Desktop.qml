@@ -10,13 +10,18 @@ Item {
   required property var output
   required property var strings
   property bool menuEnabled: true
+  property bool guides: true
+  property real guideOpacity: 0.19
+  property string doubleAction: "wallpaper"
+  property var order: allActions.map(a => a[0])
+  readonly property var actions: order.map(id => allActions.find(a => a[0] === id)).filter(Boolean)
   property bool menuOpen: false
   onOutputChanged: if (!output) { menuOpen = false; zone = null }
   property real originX: 0
   property real originY: 0
   property var zone: null
   readonly property string helper: Quickshell.env("HOME") + "/.local/share/omarchy-desk/bin/desktop-action"
-  readonly property var actions: [
+  readonly property var allActions: [
     ["folder", "󰉗", [helper, "folder"]],
     ["files", "󰉋", [helper, "files"]],
     ["terminal", "󰆍", [helper, "terminal"]],
@@ -29,7 +34,7 @@ Item {
   Connections {
     target: Hyprland
     function onRawEvent(event) {
-      if (event.name !== "deskpreview") return
+      if (!root.guides || event.name !== "deskpreview") return
       const data = event.data.split(",")
       const coords = data.slice(1).map(Number)
       root.zone = data[0] === root.output?.name && coords.length === 4 &&
@@ -52,7 +57,7 @@ Item {
       y: (root.zone?.[1] ?? 0) + 6
       width: Math.max(0, (root.zone?.[2] ?? 0) - 12)
       height: Math.max(0, (root.zone?.[3] ?? 0) - 12)
-      color: Qt.alpha(Commons.Color.accent, 0.19)
+      color: Qt.alpha(Commons.Color.accent, root.guideOpacity)
       radius: 14
       border.width: 2
       border.color: Commons.Color.accent
@@ -62,7 +67,7 @@ Item {
   // This layer sits above the wallpaper and below applications.
   PanelWindow {
     screen: root.output
-    visible: !!root.output && root.menuEnabled
+    visible: !!root.output && (root.menuEnabled || !!root.doubleAction)
     anchors { left: true; right: true; top: true; bottom: true }
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "desk-background"
@@ -73,10 +78,11 @@ Item {
       anchors.fill: parent
       acceptedButtons: Qt.LeftButton | Qt.RightButton
       onDoubleClicked: function(event) {
-        if (event.button === Qt.LeftButton) Quickshell.execDetached(["omarchy-theme-bg-switcher"])
+        const action = root.allActions.find(a => a[0] === root.doubleAction)
+        if (event.button === Qt.LeftButton && action) Quickshell.execDetached(action[2])
       }
       onClicked: function(event) {
-        if (event.button !== Qt.RightButton) return
+        if (!root.menuEnabled || event.button !== Qt.RightButton) return
         root.originX = event.x
         root.originY = event.y
         root.menuOpen = true

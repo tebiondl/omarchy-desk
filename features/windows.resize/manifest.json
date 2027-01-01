@@ -1,0 +1,18 @@
+{
+  "id": "windows.resize",
+  "version": 1,
+  "name": {
+    "en": "Resize grips",
+    "es": "Bordes de redimensionado"
+  },
+  "engine": "lua",
+  "requires": [],
+  "settings": {
+    "grab": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "default": 10
+    }
+  }
+}

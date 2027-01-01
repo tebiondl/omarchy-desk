@@ -70,6 +70,9 @@ mv "$tmp/.config/hyprland-mimeapps.list" "$tmp/verified-mimeapps.list"
 [[ ! -e "$tmp/.config/omarchy/plugins/desk.taskbar/manifest.json" ]]
 [[ ! -e "$tmp/.config/omarchy/hooks/post-update.d/85-omarchy-desk" ]]
 [[ ! -e "$tmp/.config/hypr/desk/after.lua" ]]
+test -f "$tmp/.config/omarchy-desk/config.json"
+mv "$tmp/.config/omarchy-desk/config.json" "$tmp/saved-config.json"
+rmdir "$tmp/.config/omarchy-desk"
 diff -ru "$tmp/baseline" "$tmp/.config" --exclude=desk --exclude=plugins --exclude=hooks
 [[ ! -e "$tmp/.local/state/omarchy/workspace-layouts/default.lua" ]]
 echo "Installation, update recovery and removal OK"

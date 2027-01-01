@@ -1,0 +1,76 @@
+{
+  "id": "taskbar",
+  "version": 1,
+  "name": {
+    "en": "Window buttons",
+    "es": "Barra de tareas"
+  },
+  "engine": "tasks",
+  "requires": [],
+  "settings": {
+    "section": {
+      "type": "string",
+      "enum": [
+        "left",
+        "centerBegin",
+        "center",
+        "centerEnd",
+        "right"
+      ],
+      "default": "left"
+    },
+    "replace": {
+      "type": "string",
+      "maxLength": 128,
+      "default": "omarchy.workspaces"
+    },
+    "pins": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 100,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_. -]{0,127}$"
+      },
+      "default": [
+        "folio",
+        "omarchy-browser",
+        "omarchy-terminal"
+      ]
+    },
+    "previews": {
+      "type": "boolean",
+      "default": true
+    },
+    "previewDelay": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3000,
+      "default": 380
+    },
+    "middleClose": {
+      "type": "boolean",
+      "default": true
+    },
+    "restore": {
+      "type": "string",
+      "enum": [
+        "current",
+        "origin"
+      ],
+      "default": "current"
+    },
+    "buttonWidth": {
+      "type": "integer",
+      "minimum": 32,
+      "maximum": 100,
+      "default": 46
+    },
+    "iconSize": {
+      "type": "integer",
+      "minimum": 12,
+      "maximum": 48,
+      "default": 24
+    }
+  }
+}

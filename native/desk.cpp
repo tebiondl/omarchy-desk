@@ -10,6 +10,7 @@
 #include <hyprland/src/ipc/s2/S2.hpp>
 #include <lua.hpp>
 #include <format>
+#include "settings.hpp"
 #include "geometry.hpp"
 #include "terminal_tabs.hpp"
 #include "stacking.hpp"
@@ -55,7 +56,8 @@ void announce(std::string value = {}) {
 Zone locate(Target t, Vector2D p, bool draw) {
     auto mon = t->window()->m_monitor.lock();
     const Rect screen = rect(mon->logicalBox());
-    const Zone z = hit(screen, std::floor(p.x), std::floor(p.y));
+    Zone z = hit(screen, std::floor(p.x), std::floor(p.y), DESK_EDGE, DESK_QUARTERS ? DESK_CORNER : 0);
+    if (!DESK_TOP && z == Zone::maximize) z = Zone::none;
     const Rect r = zoneRect(rect(mon->logicalBoxMinusReserved()), z);
     if (z == Zone::none || !fits(t, content(t, r))) {
         if (draw) announce();
@@ -117,7 +119,8 @@ int keyboard(lua_State* L) {
             // Consume a rejected quarter snap too. Never reinterpret it as minimize.
             if (z != Zone::none) {
                 done = true;
-                if (z == Zone::left) place(t, key == "up" ? Zone::nw : Zone::sw);
+                if (!DESK_QUARTERS) place(t, Zone::none);
+                else if (z == Zone::left) place(t, key == "up" ? Zone::nw : Zone::sw);
                 else if (z == Zone::right) place(t, key == "up" ? Zone::ne : Zone::se);
                 else place(t, Zone::none);
             }
@@ -134,33 +137,35 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         throw std::runtime_error("Omarchy Desk needs a rebuild for this Hyprland ABI");
     if (!HyprlandAPI::addLuaFunction(handle, "desk", "snap", keyboard))
         throw std::runtime_error("Failed to register hl.plugin.desk.snap");
-    desk::tabs::start(handle);
-    desk::stacking::start(handle);
-    desk::caption::start();
-    auto& events = g_layoutManager->dragController()->m_events;
-    motion = events.motion.listen([] {
-        const auto& d = g_layoutManager->dragController();
-        auto t = d->target();
-        if (d->mode() != MBIND_MOVE || d->draggingTiled() || !eligible(t)) {
-            moving.reset();
-            announce();
-            return;
-        }
-        moving = t;
-        locate(t, g_pInputManager->getMouseCoordsInternal(), true);
-    });
-    ended = events.ended.listen([] {
-        announce();
-        auto target = moving;
-        moving.reset();
-        if (!target.lock()) return;
-        auto p = g_pInputManager->getMouseCoordsInternal();
-        pending = g_pEventLoopManager->doLaterLock([target,p] {
-            auto t = target.lock();
-            if (eligible(t)) place(t, locate(t, p, false), p);
+    if (DESK_TABS) desk::tabs::start(handle);
+    if (DESK_STACK) desk::stacking::start(handle);
+    if (DESK_CHAT || DESK_BAMBU || DESK_BAMBU_DRAG) desk::caption::start();
+    if (DESK_DRAG) {
+        auto& events = g_layoutManager->dragController()->m_events;
+        motion = events.motion.listen([] {
+            const auto& d = g_layoutManager->dragController();
+            auto t = d->target();
+            if (d->mode() != MBIND_MOVE || d->draggingTiled() || !eligible(t)) {
+                moving.reset();
+                announce();
+                return;
+            }
+            moving = t;
+            locate(t, g_pInputManager->getMouseCoordsInternal(), true);
         });
-    });
-    return {"omarchy-desk", "Work-area snap zones for floating windows", "Omarchy Desk contributors", "0.1.0"};
+        ended = events.ended.listen([] {
+            announce();
+            auto target = moving;
+            moving.reset();
+            if (!target.lock()) return;
+            auto p = g_pInputManager->getMouseCoordsInternal();
+            pending = g_pEventLoopManager->doLaterLock([target,p] {
+                auto t = target.lock();
+                if (eligible(t)) place(t, locate(t, p, false), p);
+            });
+        });
+    }
+    return {"omarchy-desk", "Omarchy Desk window controls", "Omarchy Desk contributors", "0.2.0-beta.1"};
 }
 APICALL EXPORT void PLUGIN_EXIT() {
     desk::caption::stop();

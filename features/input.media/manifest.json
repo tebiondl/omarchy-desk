@@ -1,0 +1,27 @@
+{
+  "id": "input.media",
+  "version": 1,
+  "name": {
+    "en": "Media keys",
+    "es": "Teclas multimedia"
+  },
+  "engine": "lua",
+  "requires": [],
+  "settings": {
+    "mediaDevice": {
+      "type": "string",
+      "maxLength": 128,
+      "default": ""
+    },
+    "launchDevice": {
+      "type": "string",
+      "maxLength": 128,
+      "default": ""
+    },
+    "volumeDevice": {
+      "type": "string",
+      "maxLength": 128,
+      "default": ""
+    }
+  }
+}

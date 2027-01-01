@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """Local, per-user Omarchy Desk installer and update check."""
-import argparse
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import shlex
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -178,16 +176,22 @@ def version():
     return value
 
 
-def build(dest=ROOT / "build"):
+def build(dest=ROOT / "build", header=None):
     dest.mkdir(exist_ok=True)
     compiler = os.environ.get("CXX", "g++")
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
         binary = Path(tmp) / "desk.so"
-        subprocess.run([compiler, "-std=c++23", "-shared", "-fPIC", "-fno-gnu-unique", "-O1",
+        extra = []
+        if header is not None:
+            prefs = Path(tmp) / "settings.hpp"
+            prefs.write_text(header)
+            extra = ["-include", str(prefs)]
+        subprocess.run([compiler, *extra, "-std=c++23", "-shared", "-fPIC", "-fno-gnu-unique", "-O1",
                         *shlex.split(pkg("--cflags", "hyprland", "lua", "pangocairo")), ROOT / "native/desk.cpp",
                         "-o", binary, *shlex.split(pkg("--libs", "lua", "pangocairo"))], check=True, timeout=240)
         binary.replace(dest / "desk.so")
-    print("Built for Hyprland", version())
+    if header is None:
+        print("Built for Hyprland", version())
     return dest / "desk.so"
 
 
@@ -200,129 +204,11 @@ def verify():
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=25)
         check(result.returncode == 0 and "config ok" in result.stdout.lower(),
               "Hyprland config validation failed\n" + result.stdout[-2400:])
-    print("Hyprland config OK")
 
-
-def preflight():
-    for key, path in (("CONFIG", ".config"), ("DATA", ".local/share"), ("STATE", ".local/state")):
-        value = os.getenv("XDG_" + key + "_HOME")
-        check(not value or Path(value) == HOME / path, "Custom XDG directories are unsupported")
-    for tool in ("Hyprland", "hyprctl", "jq", "luac", "omarchy-plugin-validate", "pkg-config",
-                 os.environ.get("CXX", "g++"), "quickshell"):
-        check(shutil.which(tool), f"Missing {tool}")
-    modes = (SYSTEM / "default/hypr/workspace-modes.lua").read_text()
-    check(len(re.findall(r"(?m)^[ \t]+unmaximize_others\([ \t]*window[ \t]*\)[ \t]*$", modes)) == 1,
-          "Omarchy workspace code has changed. Check compatibility before updating.")
-    pkg("--exists", "hyprland", "lua", "pangocairo")
-    for module in (ROOT / "hypr").glob("*.lua"):
-        subprocess.run(["luac", "-p", module], check=True)
-    subprocess.run(["omarchy-plugin-validate", ROOT / "plugin"], check=True)
-
-
-def payload():
-    sources = {"desk": None, "scripts/desk-bambu": None, "LICENSE": None, "scripts/post-update": HOOK}
-    for folder, dest, extensions in (
-        ("oled", None, {".lua", ".frag"}),
-        ("hypr", Path(".config/hypr/desk"), {".lua"}),
-        ("plugin", Path(".config/omarchy/plugins") / WIDGET, {".json", ".qml", ".js"}),
-        ("native", None, {".cpp", ".hpp"}),
-    ):
-        for source in sorted((ROOT / folder).rglob("*")):
-            if source.suffix in extensions:
-                sources[str(source.relative_to(ROOT))] = dest / source.relative_to(ROOT / folder) if dest else None
-    for script in ("desk-titlebar", "desktop-action", "omarchy-hyprland-window-minimize"):
-        sources["scripts/" + script] = DATA / "bin" / script
-    files = {}
-    for rel, dest in sources.items():
-        data = (ROOT / rel).read_bytes()
-        mode = 0o700 if rel == "desk" or rel.startswith("scripts/") else 0o600
-        files[DATA / "src" / rel] = (data, mode)
-        if dest:
-            files[dest] = (data, mode)
-    return files
 
 
 def fingerprint(data):
     return hashlib.sha256(data).hexdigest()
-
-
-def configure(changes, receipt, replace):
-    shared = receipt["shared"]
-    for path in (LAYOUT, SHELL, LUA):
-        raw = read(path)
-        text = raw.decode() if raw is not None else None
-        saved = shared.get(str(path))
-        if saved and text == saved["installed"]:
-            continue
-        if saved and text is not None:
-            if path == LAYOUT:
-                continue  # Respect a deliberate layout change.
-            if path == LUA and BEFORE in text and AFTER in text:
-                continue
-            if path == SHELL and any(w.get("id") == WIDGET for w in json.loads(text)["bar"]["layout"]["left"]):
-                continue
-            stock = SYSTEM / "config" / path.relative_to(".config")
-            check(stock.exists() and text == stock.read_text() or text == saved["original"],
-                  f"Review custom changes in {path} before updating")
-        if saved and text is None and path != LAYOUT:
-            text = saved["original"]
-        if path == LUA:
-            check(text, "Missing hyprland.lua")
-            new = patch_lua(text)
-        elif path == SHELL:
-            check(text, "Missing shell.json")
-            widget = replace
-            if saved and text != saved["original"]:
-                widget = None
-            new = patch_shell(text, widget)
-        else:
-            check(not text or re.fullmatch(r'\s*o\.workspace_mode\(\{\s*default\s*=\s*"(floating|dwindle|scrolling)"\s*\}\)\s*', text),
-                  "Custom default.lua layout. Review manually.")
-            new = FLOAT
-        if not saved or (text is not None and saved["original"] != text):
-            shared[str(path)] = {"original": text, "installed": new}
-        changes.add(path, new)
-
-
-def uninstall(receipt):
-    if not receipt:
-        print("Desk is not installed.")
-        return
-    changes = Changes()
-    for path in (LUA, SHELL, LAYOUT):
-        raw = read(path)
-        old = undo(path, raw.decode() if raw is not None else None, receipt["shared"][str(path)])
-        changes.add(path, old)
-    for rel, digest in receipt["files"].items():
-        data = read(rel)
-        if data is not None and fingerprint(data) != digest:
-            print("Keeping edited file", rel)
-        else:
-            changes.add(Path(rel), None)
-    changes.add(STATE / "last-installation.json", encode(receipt))
-    changes.add(RECEIPT, None)
-    changes.commit()
-    dirs = {Path(p).parent for p in receipt["files"]}
-    for folder in sorted(dirs, key=lambda p: len(p.parts), reverse=True):
-        try:
-            target(folder).rmdir()
-        except OSError:
-            pass  # A nonempty directory can contain user additions.
-    print("Removed Desk. Local backups and window memory remain in", STATE)
-    print("Sign out and back in to refresh the session.")
-
-
-def doctor(receipt):
-    print(f"Hyprland {version()}. Desk installed: {bool(receipt)}")
-    if receipt:
-        for path, digest in receipt["files"].items():
-            if path != str(OPTIONS):
-                check(fingerprint(read(path) or b"") == digest, f"Missing or modified {path}")
-        check(read(DATA / f"desk-{version()}.so"), "Native module needs a rebuild")
-        check(BEFORE in target(LUA).read_text() and AFTER in target(LUA).read_text(), "Missing Lua blocks")
-        check(any(x.get("id") == WIDGET for x in json.loads(read(SHELL))["bar"]["layout"]["left"]),
-              "Check the taskbar layout")
-        verify()
 
 
 # Keep this feature independent of the native module and window-management setup.
@@ -418,6 +304,9 @@ LAUNCHER = Path(".local/share/applications") / (BAMBU + ".desktop")
 RUNNER = DATA / "apps/desk-bambu"
 BAMBU_STATE = STATE / "bambu-scale.json"
 BROWSER_STATE = STATE / "browser-links.json"
+FOLIO = Path(".local/bin/folio")
+FOLIO_PLUGIN = DATA / "apps/folio/generic/desk-folio-cmd.so"
+FOLIO_STATE = STATE / "folio-cmd.json"
 MIME = Path(".config/hyprland-mimeapps.list")
 BARS = {"chatgpt": "chatgpt", "bambu": "BambuStudio"}
 
@@ -494,6 +383,37 @@ def bambu_scale(action, changes):
                                      str(LAUNCHER): fingerprint(text.encode())}))
 
 
+def folio_cmd(action, changes, preview=False):
+    saved = json.loads(read(FOLIO_STATE) or b"{}")
+    if not saved and action == "off":
+        return
+    for path in (FOLIO, FOLIO_PLUGIN):
+        data = read(path)
+        check(data is None or saved.get(str(path)) == fingerprint(data),
+              f"Keeping custom file {path}. Review it before changing Folio.")
+    if action == "off":
+        for path in (FOLIO, FOLIO_PLUGIN, FOLIO_STATE):
+            changes.add(path, None)
+        return
+    check(Path("/usr/bin/folio").is_file(), "Install Folio first")
+    source = ROOT / "native/folio_cmd.cpp"
+    moc = Path(pkg("--variable=libexecdir", "Qt6Core")) / "moc"
+    flags = shlex.split(pkg("--cflags", "Qt6Gui", "Qt6Qml"))
+    if preview:
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        binary = Path(tmp) / FOLIO_PLUGIN.name
+        subprocess.run([moc, *flags, source, "-o", Path(tmp) / "folio_cmd.moc"], check=True)
+        subprocess.run([os.environ.get("CXX", "g++"), "-std=c++20", "-shared", "-fPIC", "-O2",
+                        "-I", tmp, *flags, source, "-o", binary,
+                        *shlex.split(pkg("--libs", "Qt6Gui", "Qt6Qml"))], check=True)
+        plugin = binary.read_bytes()
+    script = (ROOT / "scripts/folio").read_bytes()
+    changes.add(FOLIO_PLUGIN, plugin, 0o700)
+    changes.add(FOLIO, script, 0o700)
+    changes.add(FOLIO_STATE, encode({str(FOLIO): fingerprint(script), str(FOLIO_PLUGIN): fingerprint(plugin)}))
+
+
 def app_command(name, value):
     check(os.geteuid() != 0, "Run as your desktop user")
     if name in (None, "status"):
@@ -509,7 +429,13 @@ def app_command(name, value):
             routing = "off" if "omarchy-browser.desktop" in links else "external/default"
         print("browser", routing, "(bypass Omarchy web redirects)")
         print("bambu-scale", json.loads(read(BAMBU_STATE) or b"{}").get("scale", "off"))
-        print("Usage: ./desk apps {chatgpt,bambu,browser} on|off")
+        saved = json.loads(read(FOLIO_STATE) or b"{}")
+        status = "off"
+        if saved:
+            intact = all(saved.get(str(p)) == fingerprint(read(p) or b"") for p in (FOLIO, FOLIO_PLUGIN))
+            status = "on" if intact else "modified"
+        print("folio-cmd", status)
+        print("Usage: ./desk apps {chatgpt,bambu,browser,folio-cmd} on|off")
         print("       ./desk apps bambu-scale auto|1.30|off")
         return
     changes = Changes()
@@ -522,112 +448,25 @@ def app_command(name, value):
             subprocess.run([ROOT / "scripts/desk-titlebar", "hide" if value == "on" else "show",
                             BARS[name]], check=True)
             return
-        check(name == "browser", "Run ./desk apps for available options")
-        browser_links(value, changes)
+        check(name in ("browser", "folio-cmd"), "Run ./desk apps for available options")
+        if name == "folio-cmd":
+            folio_cmd(value, changes)
+        else:
+            browser_links(value, changes)
     changes.commit()
     if name == "bambu-scale":
         print("Relaunch Bambu Studio from the desktop to apply the change.")
 
 
-def run(args):
-    command = args.command
-    if command == "apps":
-        check(not args.replace_widget, "--replace-widget is an installer option")
-        return app_command(args.action, args.value)
-    check(not args.value, "Only apps takes a value")
-    if command == "pixel-shift":
-        check(args.action in (None, "on", "off", "status"), "Expected on, off or status")
-        return pixel_shift(args.action or "status")
-    check(not args.action, "Only pixel-shift takes an action")
-    if command == "build":
-        build()
-        return
-    receipt = json.loads(read(RECEIPT) or b"{}")
-    if command not in ("plan", "doctor"):
-        check(os.geteuid() != 0, "Run as your desktop user")
-    if command == "uninstall":
-        return uninstall(receipt)
-    preflight()
-    if command == "doctor":
-        return doctor(receipt)
-    installed = bool(receipt)
-    if command in ("update", "maintain"):
-        check(installed, "Run ./desk install first")
-    if installed:
-        check(not args.replace_widget, "--replace-widget applies only on first install")
-    else:
-        receipt = {"shared": {}, "files": {}, "replace": args.replace_widget}
-
-    configs = Changes()
-    initial = not installed and not read(STATE / "last-installation.json")
-    configure(configs, receipt, receipt["replace"])
-    files = payload()
-    binary = DATA / f"desk-{version()}.so"
-    for path in [*files, binary]:
-        current = read(path)
-        if current is None:
-            continue
-        expected = receipt["files"].get(str(path))
-        if path == OPTIONS and not initial:
-            subprocess.run(["luac", "-p", target(OPTIONS)], check=True)
-            receipt["files"].setdefault(str(path), fingerprint(files[path][0]))
-            del files[path]
-            continue
-        check(expected and fingerprint(current) == expected, f"Refusing to overwrite {path}")
-    if command == "plan":
-        print("Floating workspaces, bottom taskbar, hidden dock, focus on click.")
-        print("Super+arrows, Super+E/R and Alt+F4 enabled by default.")
-        print("Optional app preferences: ./desk apps")
-        print("Dry run for Hyprland", version())
-        print("Update" if installed else "Install", WIDGET, "and the native snap module.")
-        print("Destination:", DATA, "and .config/hypr/desk, with a post-update hook.")
-        for path in configs.items:
-            print("Would edit", path)
-        if LEGACY in target(LUA).read_text():
-            print("The legacy edge-halves listener will be paused.")
-        if not installed and not args.replace_widget:
-            ids = [w["id"] for w in json.loads(read(SHELL))["bar"]["layout"]["left"]]
-            if "omarchy.workspaces" not in ids:
-                print("Existing left widgets:", ", ".join(ids))
-                print("Use --replace-widget ID to replace a custom taskbar.")
-        return
-
-    with tempfile.TemporaryDirectory() as scratch:
-        files[binary] = (build(Path(scratch)).read_bytes(), 0o700)
-    changes = Changes()
-    for path, (data, mode) in files.items():
-        changes.add(path, data, mode)
-        receipt["files"][str(path)] = fingerprint(data)
-    for rel, digest in list(receipt["files"].items()):
-        path = Path(rel)
-        if path not in files and path != OPTIONS and fingerprint(read(path) or b"") == digest:
-            changes.add(path, None)
-            del receipt["files"][rel]
-    if not installed:
-        changes.add(STATE / "original.json", encode(receipt["shared"]))
-    changes.items.update(configs.items)
-    changes.add(RECEIPT, encode(receipt))
-    changes.commit(verify)
-    for refresh in (browser_links, bambu_scale):
-        try:
-            optional = Changes()
-            refresh("refresh", optional)
-            optional.commit()
-        except (OSError, ValueError, KeyError) as error:
-            print("Skipped optional app refresh:", error, file=sys.stderr)
-    print("Optional app preferences: ./desk apps")
-    print("Desk is ready. Sign out and back in to load all components.")
-
 
 if __name__ == "__main__":
     os.umask(0o077)
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", nargs="?", default="plan",
-                        choices=["plan", "apps", "pixel-shift", "build", "install", "update", "doctor", "maintain", "uninstall"])
-    parser.add_argument("action", nargs="?", help="pixel-shift action or app option (see ./desk apps)")
-    parser.add_argument("value", nargs="?", help="app setting")
-    parser.add_argument("--replace-widget", metavar="ID", help="replace a custom taskbar in bar.layout.left")
+    sys.dont_write_bytecode = True
+    from desk_core.cli import main
     try:
-        run(parser.parse_args())
+        main(sys.modules[__name__])
     except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as error:
+        if "--json" in sys.argv:
+            print(json.dumps({"error": str(error)}))
+            sys.exit(1)
         sys.exit(f"Desk: {error}")

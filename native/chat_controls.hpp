@@ -29,7 +29,7 @@ inline bool bambu(const PHLWINDOW& w) {
 
 inline bool eligible(const PHLWINDOW& w) {
     if (!w || !w->mapped() || !w->isFloating() || w->isHidden() || w->onSpecialWorkspace() ||
-        !w->m_ruleApplicator || (w->metadata().appID() != "chatgpt" && !bambu(w))) return false;
+        !w->m_ruleApplicator || (!(DESK_CHAT && w->metadata().appID() == "chatgpt") && !((DESK_BAMBU || DESK_BAMBU_DRAG) && bambu(w)))) return false;
     const auto& tags = w->m_ruleApplicator->m_tagKeeper;
     const auto traits = w->backend().traits();
     return tags.isTagged("desk-hide-titlebar") && tags.isTagged("omarchy-floating-workspace") &&
@@ -56,6 +56,7 @@ inline Selection at(Vector2D p) {
         if (!hints.minSize || !box.containsPoint(p) || w->backend().parent()) return {};
         const auto minimum = *hints.minSize * scale;
         const auto action = bambuHit(p.x-box.x, p.y-box.y, box.w, scale, minimum.x, minimum.y);
+        if (action == Button::drag ? !DESK_BAMBU_DRAG : !DESK_BAMBU) return {};
         return action == Button::none ? Selection{} : Selection{w,action};
     }
     const auto box = bounds(w);

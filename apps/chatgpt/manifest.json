@@ -1,0 +1,12 @@
+{
+  "id": "desk/chatgpt",
+  "version": 1,
+  "author": "Omarchy Desk contributors",
+  "classes": [
+    "chatgpt"
+  ],
+  "compatibility": "Linux desktop client, 96 × 36 controls",
+  "features": [
+    "apps.chatgpt.controls"
+  ]
+}

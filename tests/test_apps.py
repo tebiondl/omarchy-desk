@@ -34,6 +34,15 @@ class Apps(unittest.TestCase):
     def cli(self, *args, check=True):
         return subprocess.run(["./desk", "apps", *args], check=check, text=True, capture_output=True)
 
+    def test_preserve_custom_folio_launcher(self):
+        launcher = self.home / self.desk["FOLIO"]
+        launcher.parent.mkdir(parents=True)
+        launcher.write_text("custom")
+        self.assertNotEqual(self.cli("folio-cmd", "on", check=False).returncode, 0)
+        self.cli("folio-cmd", "off")
+        self.assertEqual(launcher.read_text(), "custom")
+        self.assertIn("folio-cmd off", self.cli().stdout)
+
     def test_titlebar_presets(self):
         self.cli("chatgpt", "on")
         self.cli("bambu", "on")

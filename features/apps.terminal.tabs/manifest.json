@@ -1,0 +1,11 @@
+{
+  "id": "apps.terminal.tabs",
+  "version": 1,
+  "name": {
+    "en": "Terminal tabs",
+    "es": "Pestañas de terminal"
+  },
+  "engine": "native",
+  "requires": [],
+  "settings": {}
+}

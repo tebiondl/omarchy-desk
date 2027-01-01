@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export HOME=$tmp OMARCHY_PATH=/usr/share/omarchy
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+mkdir -p "$tmp"/.config/{hypr,omarchy}
+cp "$OMARCHY_PATH"/config/hypr/*.lua "$tmp/.config/hypr/"
+cp "$OMARCHY_PATH"/config/omarchy/shell.json "$tmp/.config/omarchy/"
+shell=$tmp/.config/omarchy/shell.json
+lua=$tmp/.config/hypr/hyprland.lua
+cp "$shell" "$tmp/base"
+cp "$lua" "$tmp/lua"
+plan=$(./desk plan --enable tray.apps --set tray.apps.menuSide=right --json | jq -er .planId)
+./desk apply --plan-id "$plan" --enable tray.apps --set tray.apps.menuSide=right --json | jq -e '.build==[]'
+cmp "$lua" "$tmp/lua"
+jq -e '.bar.position=="top" and .bar.layout.right[0].menuSide=="right"' "$shell"
+./desk set tray.apps.menuMode replace >/dev/null
+jq -e '.bar.layout.right[0].menuMode=="replace"' "$shell"
+./desk rollback >/dev/null
+jq -e '.bar.layout.right[0].menuMode=="side"' "$shell"
+./desk disable tray.apps >/dev/null
+cmp "$shell" "$tmp/base"
+./desk tabs add 'Example.Test+1' --launcher org.example.Test >/dev/null
+grep -Fq 'desk-app-tab' "$tmp/.config/hypr/desk/terminals.lua"
+grep -Fq 'Example\\.Test\\+1' "$tmp/.config/hypr/desk/options.lua"
+cmp "$shell" "$tmp/base"
+./desk update --json | jq -e '.changeCount == 0'
+./desk uninstall >/dev/null
+cmp "$lua" "$tmp/lua"
+./desk install --profile windows >/dev/null
+./desk doctor
+./desk update --json | jq -e '.changeCount == 0'
+./desk uninstall >/dev/null
+cmp "$shell" "$tmp/base"
+cmp "$lua" "$tmp/lua"
+echo 'Modular installation, generic tabs, rollback and Windows profile OK'

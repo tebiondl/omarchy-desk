@@ -1,0 +1,11 @@
+{
+  "id": "windows.floating",
+  "version": 1,
+  "name": {
+    "en": "Floating workspaces",
+    "es": "Escritorios flotantes"
+  },
+  "engine": "layout",
+  "requires": [],
+  "settings": {}
+}

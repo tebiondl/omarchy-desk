@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "desk.taskbar",
   "name": "Omarchy Desk",
-  "version": "0.1.0",
+  "version": "0.2.0-beta.1",
   "author": "Omarchy Desk contributors",
-  "description": "A taskbar with live previews, desktop actions and snap guides.",
+  "description": "A taskbar with configurable launchers and live previews.",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "Tasks.qml" },
   "barWidget": {

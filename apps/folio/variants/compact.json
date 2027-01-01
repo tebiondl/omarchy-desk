@@ -1,0 +1,13 @@
+{
+  "id": "community/compact-folio",
+  "extends": "desk/folio@1",
+  "author": "Omarchy Desk contributors",
+  "features": {
+    "apps.folio.tabs": {
+      "enabled": true
+    },
+    "apps.folio.path": {
+      "enabled": false
+    }
+  }
+}

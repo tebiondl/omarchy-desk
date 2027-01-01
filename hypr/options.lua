@@ -1,3 +1,4 @@
+-- Historical 0.1 defaults, kept for reference. Beta uses generated options from config.json.
 return {
   memory = true,
   fileTabs = true,        -- Open new Folio windows as folder tabs

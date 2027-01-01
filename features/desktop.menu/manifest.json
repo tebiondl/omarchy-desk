@@ -1,0 +1,38 @@
+{
+  "id": "desktop.menu",
+  "version": 1,
+  "name": {
+    "en": "Desktop menu",
+    "es": "Menú del escritorio"
+  },
+  "engine": "desktop",
+  "requires": [],
+  "settings": {
+    "actions": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 100,
+      "items": {
+        "type": "string",
+        "enum": [
+          "folder",
+          "files",
+          "terminal",
+          "wallpaper",
+          "theme",
+          "display",
+          "settings"
+        ]
+      },
+      "default": [
+        "folder",
+        "files",
+        "terminal",
+        "wallpaper",
+        "theme",
+        "display",
+        "settings"
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "tabs",
+  "version": 1,
+  "name": {
+    "en": "Application tabs",
+    "es": "Pestañas de aplicaciones"
+  },
+  "engine": "native",
+  "requires": [],
+  "settings": {
+    "classes": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 100,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "default": []
+    },
+    "launchers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$"
+      },
+      "default": {}
+    },
+    "detachDistance": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 20
+    },
+    "reorder": {
+      "type": "boolean",
+      "default": true
+    },
+    "detach": {
+      "type": "boolean",
+      "default": true
+    },
+    "groupAcrossWorkspaces": {
+      "type": "boolean",
+      "default": true
+    },
+    "autoGroup": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

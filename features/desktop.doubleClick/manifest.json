@@ -1,0 +1,23 @@
+{
+  "id": "desktop.doubleClick",
+  "version": 1,
+  "name": {
+    "en": "Wallpaper double-click",
+    "es": "Doble clic sobre el fondo"
+  },
+  "engine": "desktop",
+  "requires": [],
+  "settings": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "wallpaper",
+        "theme",
+        "terminal",
+        "files",
+        "settings"
+      ],
+      "default": "wallpaper"
+    }
+  }
+}

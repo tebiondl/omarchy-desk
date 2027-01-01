@@ -1,0 +1,933 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "apps.bambu.controls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "buttons": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "drag": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "apps.bambu.scale": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "scale": {
+                  "type": "string",
+                  "default": "auto",
+                  "pattern": "^(auto|1(\\.\\d{1,2})?|2(\\.0{1,2})?)$"
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "apps.bambu.tooltips": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {},
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "apps.browser.links": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {},
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "apps.chatgpt.controls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "buttons": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "apps.folio.path": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "blankClick": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "terminal": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "keyword": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "default": "terminal"
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "apps.folio.tabs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {},
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "apps.terminal.tabs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {},
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "bar.position": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "position": {
+                  "type": "string",
+                  "enum": [
+                    "bottom",
+                    "top",
+                    "left",
+                    "right"
+                  ],
+                  "default": "bottom"
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "desktop.doubleClick": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "wallpaper",
+                    "theme",
+                    "terminal",
+                    "files",
+                    "settings"
+                  ],
+                  "default": "wallpaper"
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "desktop.menu": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "actions": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "folder",
+                      "files",
+                      "terminal",
+                      "wallpaper",
+                      "theme",
+                      "display",
+                      "settings"
+                    ]
+                  },
+                  "default": [
+                    "folder",
+                    "files",
+                    "terminal",
+                    "wallpaper",
+                    "theme",
+                    "display",
+                    "settings"
+                  ]
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "dock.visibility": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "visibility": {
+                  "type": "string",
+                  "enum": [
+                    "off",
+                    "always",
+                    "first-app",
+                    "hidden"
+                  ],
+                  "default": "off"
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "input.media": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mediaDevice": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "default": ""
+                },
+                "launchDevice": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "default": ""
+                },
+                "volumeDevice": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "default": ""
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "input.shortcuts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "close": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "default": "ALT + F4"
+                },
+                "files": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "default": "SUPER + E"
+                },
+                "launcher": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "default": "SUPER + R"
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "input.touchpad": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "naturalScroll": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "clickfinger": {
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "oled.bar": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "dim": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "shift": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "dimOpacity": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 1,
+                  "default": 0.78
+                },
+                "seconds": {
+                  "type": "integer",
+                  "minimum": 30,
+                  "maximum": 3600,
+                  "default": 240
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "oled.screen": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "seconds": {
+                  "type": "integer",
+                  "minimum": 30,
+                  "maximum": 3600,
+                  "default": 240
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "tabs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "classes": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "default": []
+                },
+                "launchers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$"
+                  },
+                  "default": {}
+                },
+                "detachDistance": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "default": 20
+                },
+                "reorder": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "detach": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "groupAcrossWorkspaces": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "autoGroup": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "taskbar": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "enum": [
+                    "left",
+                    "centerBegin",
+                    "center",
+                    "centerEnd",
+                    "right"
+                  ],
+                  "default": "left"
+                },
+                "replace": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "default": "omarchy.workspaces"
+                },
+                "pins": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_. -]{0,127}$"
+                  },
+                  "default": [
+                    "folio",
+                    "omarchy-browser",
+                    "omarchy-terminal"
+                  ]
+                },
+                "previews": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "previewDelay": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3000,
+                  "default": 380
+                },
+                "middleClose": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "restore": {
+                  "type": "string",
+                  "enum": [
+                    "current",
+                    "origin"
+                  ],
+                  "default": "current"
+                },
+                "buttonWidth": {
+                  "type": "integer",
+                  "minimum": 32,
+                  "maximum": 100,
+                  "default": 46
+                },
+                "iconSize": {
+                  "type": "integer",
+                  "minimum": 12,
+                  "maximum": 48,
+                  "default": 24
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "tray.apps": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "menuMode": {
+                  "type": "string",
+                  "enum": [
+                    "side",
+                    "replace"
+                  ],
+                  "default": "side"
+                },
+                "menuSide": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "left",
+                    "right"
+                  ],
+                  "default": "auto"
+                },
+                "primaryClick": {
+                  "type": "string",
+                  "enum": [
+                    "menu",
+                    "activate"
+                  ],
+                  "default": "menu"
+                },
+                "closeAfterAction": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "includeWidgets": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "windows.floating": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {},
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "windows.focus": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "noWarps": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "windows.guides": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "opacity": {
+                  "type": "number",
+                  "minimum": 0.05,
+                  "maximum": 1,
+                  "default": 0.19
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "windows.magnets": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "windowGap": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 80,
+                  "default": 10
+                },
+                "monitorGap": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 80,
+                  "default": 14
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "windows.memory": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "position": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "size": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "maximized": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "windows.resize": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "grab": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 40,
+                  "default": 10
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "windows.snap": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "drag": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "keyboard": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "edge": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64,
+                  "default": 12
+                },
+                "corner": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 180,
+                  "default": 48
+                },
+                "quarters": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "topMaximize": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "windows.stacking": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "squareCorners": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "windows.titles": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {},
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        }
+      },
+      "required": []
+    },
+    "variants": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "features"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

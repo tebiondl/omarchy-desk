@@ -7,12 +7,12 @@ function plain(value) {
 function collapseTabs(tasks) {
   const byAddress = new Map()
   const metadata = tasks.map(task => {
-    if (!task.win || (task.key !== "omarchy-terminal" && task.key !== "folio")) return null
-    const tag = task.key === "folio" ? "desk-files" : "desk-terminal"
+    if (!task.win) return null
+    const tags = ["desk-files", "desk-terminal", "desk-app-tab"]
     const data = task.ipc ?? task.win.lastIpcObject
     const id = String(task.win.address || data?.address || "").replace(/^0x/,"")
     const members = data?.grouped
-    if (members?.length > 1 && data.tags?.some(t => t === tag || t === tag + "*")) {
+    if (members?.length > 1 && data.tags?.some(t => tags.includes(t.replace(/\*$/, "")))) {
       const ids = Array.from(members, m => String(m).replace(/^0x/,"")).sort()
       for (const member of ids) byAddress.set(task.key + ":" + member,ids[0])
     }

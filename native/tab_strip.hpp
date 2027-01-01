@@ -5,12 +5,22 @@
 #include <string>
 #include <vector>
 #include <pango/pangocairo.h>
+#include "caption.hpp"
 
 namespace desk::tabs {
 enum class Action { none, select, close, add, minimize, maximize, closeActive };
 struct Hit {
     Action action = Action::none;
     int index = -1;
+
+    caption::Button captionButton() const {
+        switch (action) {
+            case Action::minimize: return caption::Button::minimize;
+            case Action::maximize: return caption::Button::maximize;
+            case Action::closeActive: return caption::Button::close;
+            default: return caption::Button::none;
+        }
+    }
 };
 
 // One set of logical coordinates for both the pointer and the scaled texture.
@@ -53,7 +63,9 @@ struct StripLayout {
     }
 };
 
-inline void paintStrip(cairo_t* c, const StripLayout& l, const std::vector<std::string>& labels, int active, bool maximized = false, double radius = 8, double slide = -1, bool folders = false) {
+inline void paintStrip(cairo_t* c, const StripLayout& l, const std::vector<std::string>& labels, int active,
+                       bool maximized = false, double radius = 8, double slide = -1, bool folders = false,
+                       caption::Button hot = caption::Button::none, bool add = true, bool generic = false) {
     auto color = [&](int rgb) {
         cairo_set_source_rgb(c, (rgb >> 16) / 255., ((rgb >> 8) & 255) / 255., (rgb & 255) / 255.);
     };
@@ -77,6 +89,7 @@ inline void paintStrip(cairo_t* c, const StripLayout& l, const std::vector<std::
     }
     color(0x12141d);
     cairo_paint(c);
+    caption::paintHover(c, hot, l.right, l.button, h);
     auto text = pango_cairo_create_layout(c);
     auto font = pango_font_description_from_string("Segoe UI, Noto Sans, sans-serif");
     pango_font_description_set_absolute_size(font, 12 * PANGO_SCALE);
@@ -108,7 +121,11 @@ inline void paintStrip(cairo_t* c, const StripLayout& l, const std::vector<std::
         }
         cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);
         cairo_set_line_width(c,1.5);
-        if (folders) {
+        if (generic) {
+            color(current ? 0x92b9ff : 0x8e9abb);
+            cairo_rectangle(c,x+11,cy-5,13,10);
+            cairo_stroke(c);
+        } else if (folders) {
             color(current ? 0xffcf79 : 0xbea373);
             cairo_move_to(c,x+11,cy-5);
             cairo_line_to(c,x+16,cy-5);
@@ -140,8 +157,10 @@ inline void paintStrip(cairo_t* c, const StripLayout& l, const std::vector<std::
     }
     color(0xd4daf0);
     cairo_set_line_width(c,1.4);
-    line(l.plus-5,cy,l.plus+5,cy);
-    line(l.plus,cy-5,l.plus,cy+5);
+    if (add) {
+        line(l.plus-5,cy,l.plus+5,cy);
+        line(l.plus,cy-5,l.plus,cy+5);
+    }
     if (l.button > 0) {
         const double x = l.right - l.button/2, y = h/2;
         cairo_set_line_width(c,1.1);

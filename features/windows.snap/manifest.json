@@ -1,0 +1,40 @@
+{
+  "id": "windows.snap",
+  "version": 1,
+  "name": {
+    "en": "Snap windows",
+    "es": "Ajustar ventanas"
+  },
+  "engine": "native",
+  "requires": [],
+  "settings": {
+    "drag": {
+      "type": "boolean",
+      "default": true
+    },
+    "keyboard": {
+      "type": "boolean",
+      "default": true
+    },
+    "edge": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64,
+      "default": 12
+    },
+    "corner": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 180,
+      "default": 48
+    },
+    "quarters": {
+      "type": "boolean",
+      "default": true
+    },
+    "topMaximize": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

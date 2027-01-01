@@ -3,7 +3,7 @@ set -euo pipefail
 address=${1:-$(hyprctl -j activewindow | jq -er .address)}
 [[ $address =~ ^0x[0-9a-fA-F]+$ ]] || exit 1
 # Never strand a minimized window if the user removed the widget and dock.
-jq -e '(.dock.visibility != "off") or any(.bar.layout.left[]?; .id == "desk.taskbar")' \
+jq -e '(.dock.visibility != "off") or ((.bar.position == "top" or .bar.position == "bottom") and any(.bar.layout | del(.tray) | .[][]?; .id == "desk.taskbar"))' \
   "$HOME/.config/omarchy/shell.json" >/dev/null || exit 1
 # Choose the next window before moving the focused one. Hyprland otherwise
 # hit-tests the old window's center, which can skip a smaller window above it.

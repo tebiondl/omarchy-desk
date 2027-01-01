@@ -7,6 +7,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "Safe.js" as Safe
+import "Apps.js" as Apps
 
 BarWidget {
   id: root
@@ -14,7 +15,7 @@ BarWidget {
   implicitHeight: barSize
   implicitWidth: vertical ? 0 : Math.min(list.contentWidth, Math.floor(Screen.width * 0.46))
   visible: !vertical
-  readonly property var pins: ["folio", "omarchy-browser", "omarchy-terminal"]
+  readonly property var pins: setting("pins", ["folio", "omarchy-browser", "omarchy-terminal"])
   readonly property string configDir: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
   readonly property bool canCapture: !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
   property string browserId: ""
@@ -51,11 +52,13 @@ BarWidget {
   }
 
   function keyFor(id) {
-    if (/^(org\.omarchy\.)?folio$/i.test(id)) return "folio"
     const appId = id.toLowerCase()
+    const matches = key => Apps.ids[key].some(name => name.toLowerCase() === appId)
+    if (matches("folio")) return "folio"
+    if (matches("bambu") || ["com.bambulab.bambustudio", "bambu-studio"].includes(appId)) return "com.bambulab.BambuStudio"
     if (appId === browserId.toLowerCase() || appId === browserEntry?.startupClass?.toLowerCase()
         || (browserId && DesktopEntries.heuristicLookup(id)?.id === browserId)) return "omarchy-browser"
-    if (/^(foot|org\.codeberg\.dnkl\.foot|org\.omarchy\.terminal|kitty|Alacritty|com\.mitchellh\.ghostty|wezterm|org\.wezfurlong\.wezterm)$/i.test(id)) return "omarchy-terminal"
+    if (matches("terminal")) return "omarchy-terminal"
     return id
   }
   // Group membership arrives after the initial openwindow notification.
@@ -86,7 +89,7 @@ BarWidget {
       const item = {key:key, win:win, mini:mini}
       // Track group membership directly in this QML binding, including a
       // detach that changes neither the window count nor the focused app.
-      if (key === "omarchy-terminal" || key === "folio") item.ipc = win.lastIpcObject
+      item.ipc = win.lastIpcObject
       if (idx < 0) others.push(item)
       else groups[idx].push(item)
     }
@@ -96,12 +99,6 @@ BarWidget {
   }
 
   Translations { id: labels; directory: Qt.resolvedUrl("i18n") }
-
-  Desktop {
-    output: root.bar && !root.bar.sessionLocked ? root.QsWindow.window?.screen ?? null : null
-    strings: labels
-    menuEnabled: root.setting("desktopMenu", true)
-  }
 
   function closeWindow(task) {
     if (!task.win?.wayland) return
@@ -116,6 +113,8 @@ BarWidget {
       if (task.key === "folio") bar.run("omarchy-launch-files")
       if (task.key === "omarchy-browser") bar.run("omarchy-launch-browser")
       if (task.key === "omarchy-terminal") bar.run("omarchy-launch-terminal")
+      if (!["folio","omarchy-terminal","omarchy-browser"].includes(task.key))
+        DesktopEntries.byId(task.key)?.execute()
       return
     }
     if (!w.wayland) return
@@ -127,7 +126,10 @@ BarWidget {
     }
     const target = 'window = "address:' + addr + '"'
     if (task.mini) {
-      const ws = Hyprland.focusedMonitor?.activeWorkspace?.id
+      const origin = w.lastIpcObject?.tags?.find(tag => /^omarchy-minimized-from-[0-9]+/.test(tag))
+      const here = Hyprland.focusedMonitor?.activeWorkspace?.id
+      const ws = root.setting("restore","current") === "origin" && origin ? Number.parseInt(origin.split("-").pop()) : here
+      if (ws !== here && Number.isInteger(ws) && ws > 0) Hyprland.dispatch("hl.dsp.focus({ workspace = '" + ws + "' })")
       if (!Number.isInteger(ws) || ws < 1) return
       Hyprland.dispatch('hl.dsp.window.move({ workspace = "' + ws + '", ' + target + ' })')
     }
@@ -169,12 +171,12 @@ BarWidget {
       id: tile
       required property int index
       readonly property var task: root.tasks[index] ?? {key:"", win:null, mini:false}
-      width: Math.min(46, Math.max(32, Math.floor(Screen.width * 0.46 / Math.max(1,list.count))))
+      width: Math.min(root.setting("buttonWidth",46), Math.max(32, Math.floor(Screen.width * 0.46 / Math.max(1,list.count))))
       height: root.barSize
       readonly property var app: task.win?.wayland ?? null
       function showTitlebarMenu() {
         const id = task.win?.lastIpcObject?.class || app?.appId || (task.key === "chatgpt" ? "chatgpt" : "")
-        titlebars.show(tile, id, tile.entry?.name)
+        titlebars.show(tile, id, Safe.plain(tile.entry?.name || id), root.setting("forcedTitles", []).includes(id))
       }
       readonly property bool focused: !!app && app.activated && !task.mini
       readonly property var entry: (task.key === "omarchy-browser" && root.browserEntry)
@@ -190,7 +192,7 @@ BarWidget {
       Image {
         id: icon
         anchors.centerIn: parent
-        width: Math.min(24,root.barSize-6)
+        width: Math.min(root.setting("iconSize",24),root.barSize-6)
         height: width
         sourceSize: Qt.size(width*2,height*2)
         source: {
@@ -224,7 +226,7 @@ BarWidget {
       function close() { showing = false }
       Timer {
         id: enter
-        interval: 380
+        interval: root.setting("previewDelay",380)
         onTriggered: if (!titlebars.opened && mouse.containsMouse && tile.app && root.bar && !root.bar.sessionLocked) tile.showing = true
       }
       Timer {
@@ -323,9 +325,9 @@ BarWidget {
           enter.stop()
           tile.close()
           if (root.bar) root.bar.hideTooltip(tile)
-          if (event.button === Qt.RightButton) { tile.showTitlebarMenu(); return }
+          if (event.button === Qt.RightButton) { if (root.setting("titles",true)) tile.showTitlebarMenu(); return }
           titlebars.close()
-          if (event.button === Qt.MiddleButton) root.closeWindow(tile.task)
+          if (event.button === Qt.MiddleButton) { if (root.setting("middleClose",true)) root.closeWindow(tile.task) }
           else if (tile.task.key === "folio" && (event.modifiers & Qt.ShiftModifier))
             root.bar.run("omarchy-launch-files")
           else if (tile.task.key === "omarchy-terminal" && (event.modifiers & Qt.ShiftModifier))

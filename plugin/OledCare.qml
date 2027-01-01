@@ -22,7 +22,7 @@ Item {
   // Release bindings while the host row is still alive during a plugin reload.
   Component.onDestruction: active = false
 
-  property real strength: hover.hovered ? 1 : 0.78
+  property real strength: hover.hovered || !widget.setting("dim",true) ? 1 : widget.setting("dimOpacity",0.78)
   Behavior on strength {
     NumberAnimation { duration: care.fadeDuration; easing.type: Easing.OutCubic }
   }
@@ -45,9 +45,9 @@ Item {
   }
 
   Timer {
-    interval: 4 * 60 * 1000
+    interval: care.widget.setting("seconds",240) * 1000
     repeat: true
-    running: care.active && !care.globalShift && !care.widget.underFullscreen && !care.widget.bar?.sessionLocked
+    running: care.active && care.widget.setting("shift",true) && !care.globalShift && !care.widget.underFullscreen && !care.widget.bar?.sessionLocked
     onTriggered: care.advance()
   }
 

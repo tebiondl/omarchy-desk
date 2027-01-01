@@ -11,5 +11,6 @@
   "close": "Cerrar ventana",
   "hideTitlebar": "Ocultar barra de Omarchy",
   "titlebarScope": "Para todas las ventanas de esta aplicación.",
-  "titlebarError": "No se pudo aplicar el cambio. Revisa los ajustes de la barra de título."
+  "titlebarError": "No se pudo aplicar el cambio. Revisa los ajustes de la barra de título.",
+  "managedTitle": "La integración de esta app oculta la barra. Desactiva sus controles en Desk para cambiarla."
 }

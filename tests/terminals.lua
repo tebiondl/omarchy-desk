@@ -64,7 +64,7 @@ assert(rule.match.modal==false and rule.group=="barred" and rule.tag=="+desk-ter
 assert(fileRule.match.class==[[^(folio|org\.omarchy\.folio)$]] and fileRule.match.modal==false and fileRule.group=="barred")
 local function open(class, tag, ws)
   local w={class=class, address=tostring(#windows+1), floating=true, mapped=true,
-    at={x=338,y=216}, workspace={id=ws or 1}, tags={["omarchy-mode-opened"]=true,["omarchy-titlebar"]=true,["desk-terminal"]=tag==true,["desk-files"]=tag=="files",["omarchy-floating-workspace"]=true},
+    at={x=338,y=216}, workspace={id=ws or 1}, tags={["omarchy-mode-opened"]=true,["omarchy-titlebar"]=true,["desk-app-tab"]=tag=="custom",["desk-terminal"]=tag==true,["desk-files"]=tag=="files",["omarchy-floating-workspace"]=true},
     focus_history_id=#windows, fullscreen=0}
   table.insert(windows,w)
   active=w
@@ -139,6 +139,10 @@ assert(not open("folio-chooser",false).group and not open("folio-preview",false)
 assert(not open("folio",false).group)
 local alternate=open("org.omarchy.folio","files")
 assert(alternate.group.size==1 and alternate.group~=projects.group)
+local a = open("app.one","custom")
+local b = open("app.two","custom")
+local c = open("app.one","custom")
+assert(a.group == c.group and a.group ~= b.group and a.group.size==2)
 for _,enabled in ipairs({"terminalTabs","fileTabs"}) do
   package.loaded["hypr.desk.options"]={terminalTabs=false,fileTabs=false,[enabled]=true}
   rule,fileRule=nil,nil
