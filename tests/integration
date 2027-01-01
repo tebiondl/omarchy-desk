@@ -31,6 +31,15 @@ cp -r "$tmp/.config" "$tmp/baseline"
 ./desk pixel-shift off
 cmp "$tmp/baseline/hypr/hyprland.lua" "$tmp/.config/hypr/hyprland.lua"
 ./desk install "${args[@]}"
+test -s "$tmp/.config/hypr/desk/terminals.lua"
+test -s "$tmp/.local/share/omarchy-desk/src/native/terminal_tabs.hpp"
+test -s "$tmp/.local/share/omarchy-desk/src/native/tab_strip.hpp"
+# Verify the rule even when --verify-config skips loading native plugins.
+cp "$tmp/.config/hypr/hyprland.lua" "$tmp/verify-tabs.lua"
+echo 'require("hypr.desk.terminals")' >> "$tmp/verify-tabs.lua"
+mkdir -m 700 "$tmp/runtime"
+XDG_RUNTIME_DIR="$tmp/runtime" Hyprland --verify-config -c "$tmp/verify-tabs.lua" >"$tmp/verify.log" 2>&1 || { tail -30 "$tmp/verify.log"; exit 1; }
+grep -qi 'config ok' "$tmp/verify.log" || { tail -30 "$tmp/verify.log"; exit 1; }
 ./desk doctor
 cp "$tmp/baseline/hypr/hyprland.lua" "$tmp/.config/hypr/"
 cp "$tmp/baseline/omarchy/shell.json" "$tmp/.config/omarchy/"

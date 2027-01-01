@@ -1,0 +1,283 @@
+#pragma once
+#include <hyprland/src/desktop/state/ViewState.hpp>
+#include <hyprland/src/desktop/state/ViewHitTester.hpp>
+#include <hyprland/src/desktop/state/WindowState.hpp>
+#include <hyprland/src/desktop/view/Group.hpp>
+#include <hyprland/src/desktop/view/window/WindowGroupMembership.hpp>
+#include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
+#include <hyprland/src/desktop/view/window/WindowFullscreenPolicy.hpp>
+#include <hyprland/src/event/EventBus.hpp>
+#include <hyprland/src/managers/SessionLockManager.hpp>
+#include <hyprland/src/render/decorations/DecorationPositioner.hpp>
+#include <hyprland/src/config/shared/actions/ConfigActions.hpp>
+#include <hyprland/src/config/supplementary/executor/Executor.hpp>
+#include <hyprland/src/layout/target/WindowTarget.hpp>
+#include <hyprland/src/protocols/core/Compositor.hpp>
+#include <hyprland/src/render/Context.hpp>
+#include <hyprland/src/render/Renderer.hpp>
+#include <hyprland/src/render/pass/TexPassElement.hpp>
+#include <linux/input-event-codes.h>
+#include "tab_strip.hpp"
+
+namespace desk::tabs {
+using Group = Desktop::View::CGroup;
+inline CHyprSignalListener beforeMap, button, motion, render;
+inline PHLWINDOWREF clicked, moving, lastClick;
+inline Action pending = Action::none;
+inline Vector2D down;
+inline uint32_t lastTime = 0;
+inline WP<Group> pressed;
+inline CBox strip;
+
+inline bool terminal(const PHLWINDOW& w) {
+    return w && w->mapped() && w->m_ruleApplicator &&
+           w->m_ruleApplicator->m_tagKeeper.isTagged("desk-terminal");
+}
+
+inline CBox barBox(const PHLWINDOW& w) {
+    if (!terminal(w) || !w->isFloating() || w->onSpecialWorkspace() ||
+        Fullscreen::controller()->getFullscreenModes(w).internal == Fullscreen::FSMODE_FULLSCREEN) return {};
+    const auto group = w->grouping().group();
+    if (!group || !group->size() || group->current() != w ||
+        !std::ranges::all_of(group->windows(), [](const auto& member) { return terminal(member.lock()); })) return {};
+    auto bar = w->presentation().decoration(DECORATION_GROUPBAR);
+    if (!bar) return {};
+    auto box = g_pDecorationPositioner->getWindowDecorationBox(bar.get());
+    return box.w >= 90 && box.h >= 18 && box.h <= 64 ? box : CBox{};
+}
+
+struct CachedStrip {
+    WP<Group> group;
+    SP<Render::ITexture> texture;
+    int width = 0, height = 0, active = -1, count = 0;
+    double scale = 0, radius = 0;
+    bool maximized = false;
+    std::vector<std::string> labels;
+};
+inline std::vector<CachedStrip> cache;
+
+// Keep Hyprland's normal bottom corners. Redraw only the two small client
+// corners directly below the strip using the client's own texture, so the
+// join follows terminal theme changes without painting over the text area.
+inline void squareJoin(Render::CRenderContext& ctx, const PHLWINDOW& w, const PHLMONITOR& monitor,
+                       const Render::SWindowRenderPresentation& presentation, double radius) {
+    if (radius <= 0 || !w->wlSurface()) return;
+    const auto surface = w->wlSurface()->resource();
+    if (!surface || !surface->m_current.texture) return;
+    CTexPassElement::SRenderData data;
+    data.box = w->getWindowMainSurfaceBox();
+    data.box.translate(presentation.workspaceOffset + presentation.floatingOffset - monitor->m_position);
+    data.box.scale(monitor->m_scale).round();
+    const auto& b = data.box;
+    const double side = std::ceil(radius * monitor->m_scale);
+    if (side > b.h/2 || side > b.w/2) return;
+    data.tex = surface->m_current.texture;
+    data.surface = surface;
+    data.a = presentation.alpha * presentation.fadeAlpha;
+    data.workspacePresentation = presentation;
+    data.clipRegion.add(b.x, b.y, side, side).add(b.x + b.w - side, b.y, side, side);
+    g_pHyprRenderer->addPassElement(ctx, makeUnique<CTexPassElement>(data));
+}
+
+inline void drawStrip(Event::SRenderStageEvent e) {
+    // Paint in this window's stacking order. The built-in group decoration
+    // owns the reserved space, wheel scrolling and drag/drop destination.
+    if (e.stage != RENDER_POST_WINDOW || !e.context || !e.monitor) return;
+    auto& ctx = e.context->get();
+    const auto w = ctx.m_data.currentWindow.lock();
+    auto box = barBox(w);
+    if (box.empty()) return;
+    const auto group = w->grouping().group();
+    const int active = group->getCurrentIdx();
+    const StripLayout layout(box.w, box.h, group->size(), active);
+    const auto presentation = w->presentation().renderPresentation();
+    const double scale = e.monitor->m_scale;
+    box.translate(presentation.workspaceOffset + presentation.floatingOffset - e.monitor->m_position);
+    box.scale(scale).round();
+    if (box.empty() || box.w > 16384 || box.h > 512) return;
+    std::erase_if(cache, [](const auto& item) { return item.group.expired(); });
+    auto it = std::ranges::find_if(cache, [&](const auto& item) { return item.group.lock() == group; });
+    auto& saved = it == cache.end() ? cache.emplace_back() : *it;
+    saved.group = group;
+    const bool maximized = Fullscreen::controller()->isFullscreen(w);
+    const double radius = w->presentation().rounding();
+    bool changed = radius != saved.radius || maximized != saved.maximized || !saved.texture || saved.width != box.w || saved.height != box.h ||
+        saved.active != active || saved.count != int(group->size()) || saved.scale != scale;
+    saved.labels.resize(layout.count);
+    for (int i = 0; i < layout.count; ++i) {
+        const auto member = group->fromIndex(layout.first + i);
+        if (!member) return;
+        const auto& title = member->metadata().title();
+        if (saved.labels[i] != title) {
+            saved.labels[i] = title;
+            changed = true;
+        }
+    }
+    if (changed) {
+        auto surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, box.w, box.h);
+        auto c = cairo_create(surface);
+        cairo_scale(c, box.w / layout.right, box.h / layout.height);
+        paintStrip(c, layout, saved.labels, active, maximized, radius);
+        saved.radius = radius;
+        saved.maximized = maximized;
+        cairo_surface_flush(surface);
+        saved.texture = g_pHyprRenderer->createTexture(surface);
+        cairo_destroy(c);
+        cairo_surface_destroy(surface);
+        saved.width = box.w;
+        saved.height = box.h;
+        saved.scale = scale;
+        saved.count = group->size();
+        saved.active = active;
+    }
+    if (!saved.texture || !saved.texture->ok()) return;
+    squareJoin(ctx, w, e.monitor, presentation, radius);
+    CTexPassElement::SRenderData data;
+    data.tex = saved.texture;
+    data.box = box;
+    data.a = presentation.alpha * presentation.fadeAlpha;
+    data.workspacePresentation = presentation;
+    g_pHyprRenderer->addPassElement(ctx, makeUnique<CTexPassElement>(data));
+}
+
+inline bool canDetach(const PHLWINDOW& w) {
+    return !barBox(w).empty() && !Desktop::windowState()->groupsLocked() &&
+        !w->grouping().group()->locked() && w->grouping().group()->size() > 1 &&
+        !g_pSessionLockManager->isSessionLocked() && !g_layoutManager->dragController()->target();
+}
+
+// Lua calls this synchronously after a successful add. Warp only the new
+// client, never the existing group or any unrelated window animation.
+inline int settle(lua_State* L) {
+    const auto ref = static_cast<PHLWINDOWREF*>(luaL_checkudata(L, 1, "HL.Window"));
+    const auto w = ref->lock();
+    if (!terminal(w) || !w->isFloating()) return 0;
+    const auto group = w->grouping().group();
+    if (!group || group->size() < 2 || group->current() != w) return 0;
+    w->windowTarget()->warpPositionSize();
+    w->presentation().alpha(Desktop::View::WINDOW_ALPHA_FADE)->warp();
+    // Refresh task buttons after the new member has reached its final box.
+    using Geometry = Desktop::View::IGeometric;
+    if (w->geometricBox(Geometry::GEOMETRIC_CURRENT) == w->geometricBox(Geometry::GEOMETRIC_GOAL) &&
+        IPC::Socket2::sock())
+        IPC::Socket2::sock()->postEvent({"desktabs", "join"});
+    return 0;
+}
+
+inline void start(HANDLE handle) {
+    if (!HyprlandAPI::addLuaFunction(handle, "desk_tabs", "settle", settle))
+        throw std::runtime_error("Failed to register hl.plugin.desk_tabs.settle");
+    auto& events = Event::bus()->m_events;
+    // Block Hyprland's normal first-map insertion only for a focused Desk
+    // terminal group. Browsers and TUI apps must not become terminal tabs.
+    beforeMap = events.window.openEarly.listen([](PHLWINDOW incoming) {
+        const auto active = Desktop::focusState()->window();
+        if (terminal(active) && active->isFloating() && active->grouping().group())
+            incoming->grouping().applyRule("barred");
+    });
+    render = events.render.stage.listen(drawStrip);
+    button = events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) {
+        if (e.button != BTN_LEFT && e.button != BTN_MIDDLE) return;
+        auto previous = clicked.lock();
+        auto action = pending;
+        clicked.reset();
+        moving.reset();
+        pending = Action::none;
+        pressed.reset();
+        if (info.cancelled || g_pSessionLockManager->isSessionLocked() || g_pInputManager->m_lastFocusOnLS ||
+            g_layoutManager->dragController()->target()) return;
+        const auto p = g_pInputManager->getMouseCoordsInternal();
+        const auto w = Desktop::viewState()->hitTest().windowAt(p, Desktop::View::ALLOW_FLOATING |
+            Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
+        strip = barBox(w);
+        if (strip.empty() || !strip.containsPoint(p) || w->hasPopupAt(p)) return;
+        const auto group = w->grouping().group();
+        const StripLayout layout(strip.w, strip.h, group->size(), group->getCurrentIdx());
+        const auto hit = layout.hit(p.x - strip.x, p.y - strip.y);
+        const auto target = hit.index < 0 ? nullptr : group->fromIndex(hit.index);
+        const auto control = e.button == BTN_MIDDLE ? Action::close : hit.action;
+        const auto recipient = control == Action::close ? target : w;
+        if (e.state == WL_POINTER_BUTTON_STATE_RELEASED) {
+            if (!previous || previous != recipient || control != action) return;
+            if (control == Action::close || control == Action::closeActive)
+                previous->sendClose(); // never kill the rest of the group
+            else if (control == Action::add)
+                Config::Supplementary::executor()->spawn("omarchy-launch-terminal");
+            else if (control == Action::maximize)
+                (void)Config::Actions::fullscreenWindow(Fullscreen::FSMODE_MAXIMIZED, false, w);
+            else if (control == Action::minimize)
+                Config::Supplementary::executor()->spawn(std::format("omarchy-hyprland-window-minimize 0x{:x}", reinterpret_cast<uintptr_t>(w.get())));
+            return;
+        }
+        constexpr auto modifiers = Input::HL_MODIFIER_SHIFT | Input::HL_MODIFIER_META |
+                                   Input::HL_MODIFIER_CTRL | Input::HL_MODIFIER_ALT;
+        if (g_pInputManager->getModsFromAllKBs() & modifiers) {
+            // Keep modified left clicks available to the compositor, but never
+            // let a middle click close the stock bar's differently sized tab.
+            if (e.button == BTN_MIDDLE) info.cancelled = true;
+            return;
+        }
+        info.cancelled = true;
+        if (control == Action::select && target) group->setCurrent(target);
+        auto current = group->current();
+        Desktop::windowState()->raise(current);
+        Desktop::focusState()->fullWindowFocus(current, Desktop::FOCUS_REASON_CLICK);
+        if (control == Action::select && canDetach(current)) {
+            pressed = group;
+        } else if (control == Action::none || control == Action::select) {
+            if (lastClick.lock() == current && e.timeMs - lastTime < 350 && (down - p).size() < 5) {
+                lastClick.reset();
+                (void)Config::Actions::fullscreenWindow(Fullscreen::FSMODE_MAXIMIZED, false, current);
+            } else {
+                lastClick = moving = current;
+                lastTime = e.timeMs;
+                down = p;
+            }
+        } else {
+            clicked = recipient;
+            pending = control;
+        }
+    });
+    motion = events.input.mouse.move.listen([](Vector2D p, Event::SCallbackInfo& info) {
+        if (auto w = moving.lock(); w && (down - p).size() > 5) {
+            moving.reset();
+            lastClick.reset();
+            if (!info.cancelled && !g_pSessionLockManager->isSessionLocked() && !barBox(w).empty() &&
+                !g_layoutManager->dragController()->target() && w->layoutTarget() && w->layoutTarget()->space())
+                g_layoutManager->dragController()->dragBegin(w->layoutTarget(), MBIND_MOVE);
+            return;
+        }
+        const auto group = pressed.lock();
+        if (!group || !outsideStrip(strip.x, strip.y, strip.w, strip.h, p.x, p.y)) return;
+        pressed.reset();
+        // The press selected this tab before the pointer crossed the strip.
+        auto w = group->current();
+        if (info.cancelled || !canDetach(w) || Desktop::focusState()->window() != w) return;
+        const auto index = group->getCurrentIdx();
+        if (Fullscreen::controller()->isFullscreen(w))
+            group->setCurrent(index ? index - 1 : 1);
+        group->remove(w);
+        if (!w->mapped() || !w->layoutTarget() || !w->layoutTarget()->space()) return;
+        // Keep the frame on the detached session, even when focus does not
+        // change. The new group can still be merged by dropping on a strip.
+        if (!w->grouping().group()) Group::create({w});
+        w->fullscreenPolicy().setAllowedOverFullscreen(true);
+        Desktop::windowState()->raise(w);
+        Desktop::focusState()->fullWindowFocus(w, Desktop::FOCUS_REASON_CLICK);
+        g_layoutManager->dragController()->dragBegin(w->layoutTarget(), MBIND_MOVE);
+        IPC::Socket2::sock()->postEvent({"desktabs", "detach"});
+    });
+}
+
+inline void stop() {
+    render.reset();
+    cache.clear();
+    clicked.reset();
+    moving.reset();
+    lastClick.reset();
+    beforeMap.reset();
+    button.reset();
+    motion.reset();
+    pressed.reset();
+}
+}

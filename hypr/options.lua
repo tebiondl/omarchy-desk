@@ -1,5 +1,6 @@
 return {
   memory = true,
+  terminalTabs = true,    -- Reuse the most recently focused terminal of the same kind
   shortcuts = true,       -- Super + arrows
   desktopKeys = true,     -- Alt + F4, Super + E, Super + R
   mouse = true,           -- Click to focus, no pointer warping

@@ -6,6 +6,7 @@ local minimized = "desk-max-minimized"
 local last = {}
 
 local function normal(w)
+  if w and o.has_tag(w,"desk-terminal") and w.group and w.group.current and w.group.current.address ~= w.address then return false end
   return w and w.workspace and (tonumber(w.workspace.id) or 0) > 0 and w.floating and not w.pinned
     and o.has_tag(w, "omarchy-floating-workspace")
 end

@@ -1,0 +1,45 @@
+#include "../native/tab_strip.hpp"
+#include <cassert>
+#include <cstdint>
+
+int main() {
+    using namespace desk::tabs;
+    StripLayout l(820, 28, 3, 1);
+    assert(l.hit(110,15).action == Action::select);
+    assert(l.hit(6+l.width-15,15).action == Action::close);
+    assert(l.hit(6+l.width-15,1).action == Action::select);
+    assert(l.hit(240,15).index == 1);
+    assert(l.hit(l.plus,15).action == Action::add);
+    assert(l.hit(800,15).action == Action::closeActive);
+    assert(l.hit(758,15).action == Action::maximize);
+    assert(l.hit(714,15).action == Action::minimize);
+    assert(l.hit(670,15).action == Action::none);
+    for (int w : {90, 160, 320, 820, 1200}) {
+        for (int n=1; n<=30; ++n) for (int i=0; i<n; ++i) {
+            StripLayout a(w,28,n,i);
+            assert(a.first<=i && i<a.first+a.count && a.first+a.count<=n);
+            assert(a.plus+15<=w && a.hit(a.plus,14).action==Action::add);
+            assert(a.hit(6+(i-a.first+.5)*a.width,14).index==i);
+        }
+    }
+    auto surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32,1230,42);
+    auto cr = cairo_create(surface);
+    cairo_scale(cr,1.5,1.5);
+    paintStrip(cr,l,{"Terminal", "bash  ~ / Coding", "Servidor de desarrollo local — proyecto"},1);
+    cairo_surface_flush(surface);
+    auto alpha = [&](int x, int y) {
+        auto row = cairo_image_surface_get_data(surface) + y*cairo_image_surface_get_stride(surface);
+        return reinterpret_cast<const uint32_t*>(row)[x] >> 24;
+    };
+    for (int x : {0, 1229}) {
+        assert(alpha(x,0)==0);
+        assert(alpha(x,15)==255 && alpha(x,41)==255);
+    }
+    assert(alpha(615,0)==255);
+    assert(cairo_surface_write_to_png(surface,"build/tabs.png")==CAIRO_STATUS_SUCCESS);
+    paintStrip(cr,l,{"Terminal", "Shell", "Servidor"},0,false,0);
+    cairo_surface_flush(surface);
+    assert(alpha(0,0)==255 && alpha(1229,0)==255);
+    cairo_destroy(cr);
+    cairo_surface_destroy(surface);
+}

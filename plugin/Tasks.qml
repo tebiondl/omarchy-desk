@@ -55,8 +55,21 @@ BarWidget {
     const appId = id.toLowerCase()
     if (appId === browserId.toLowerCase() || appId === browserEntry?.startupClass?.toLowerCase()
         || (browserId && DesktopEntries.heuristicLookup(id)?.id === browserId)) return "omarchy-browser"
-    if (/^(foot|kitty|Alacritty|com.mitchellh.ghostty)$/i.test(id)) return "omarchy-terminal"
+    if (/^(foot|org\.codeberg\.dnkl\.foot|org\.omarchy\.terminal|kitty|Alacritty|com\.mitchellh\.ghostty|wezterm|org\.wezfurlong\.wezterm)$/i.test(id)) return "omarchy-terminal"
     return id
+  }
+  // Group membership arrives after the initial openwindow notification.
+  Timer {
+    id: refreshTabs
+    interval: 60
+    onTriggered: Hyprland.refreshToplevels()
+  }
+  Connections {
+    target: Hyprland
+    function onRawEvent(event) {
+      if (["desktabs", "togglegroup", "openwindow", "closewindow", "moveoutofgroup",
+           "moveintogroup", "changegroupactive", "activewindowv2"].includes(event.name)) refreshTabs.restart()
+    }
   }
   property var windows: Hyprland.toplevels.values
   readonly property var tasks: {
@@ -75,7 +88,7 @@ BarWidget {
     }
     let out = []
     pins.forEach((key,i) => {out = out.concat(groups[i].length ? groups[i] : [{key:key,win:null,mini:false}])})
-    return out.concat(others)
+    return Safe.collapseTabs(out.concat(others))
   }
 
   Translations { id: labels; directory: Qt.resolvedUrl("i18n") }
@@ -293,6 +306,8 @@ BarWidget {
           tile.close()
           if (root.bar) root.bar.hideTooltip(tile)
           if (event.button === Qt.MiddleButton) root.closeWindow(tile.modelData)
+          else if (tile.modelData.key === "omarchy-terminal" && (event.modifiers & Qt.ShiftModifier))
+            root.bar.run("omarchy-launch-terminal")
           else root.activate(tile.modelData)
         }
         onWheel: function(e) {

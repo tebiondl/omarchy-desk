@@ -30,7 +30,7 @@ Desde la carpeta del proyecto, con tu cuenta habitual y sin sudo, revisa los cam
 ./desk doctor
 ~~~
 
-Necesitas Omarchy con la configuración Lua y las rutas XDG estándar, Python 3.10 o posterior, Bash, jq, pkg-config, GCC con C++23, las cabeceras de tu versión de Hyprland, Lua con luac y las herramientas de la barra de Omarchy. El menú usa xdg-open y, si está disponible, xdg-user-dir.
+Necesitas Omarchy con la configuración Lua y las rutas XDG estándar, Python 3.10 o posterior, Bash, jq, pkg-config, GCC con C++23, las cabeceras de tu versión de Hyprland, PangoCairo, Lua con luac y las herramientas de la barra de Omarchy. El menú usa xdg-open y, si está disponible, xdg-user-dir.
 
 Si ya tienes una barra de tareas personalizada, usa su identificador de la sección izquierda de `shell.json` al instalar por primera vez.
 
@@ -40,6 +40,18 @@ Si ya tienes una barra de tareas personalizada, usa su identificador de la secci
 ~~~
 
 Guarda tu trabajo. La barra puede reaccionar al cambiar sus archivos. Cierra la sesión y vuelve a entrar para cargar todos los componentes. El instalador conserva la configuración anterior y deja intactos los archivos de `/usr/share`.
+
+## Pestañas de terminal
+
+Pulsa **Super + Intro** o **Mayús + clic en el icono de la terminal**. La primera sesión abre una ventana. Las siguientes se añaden como pestañas a la ventana que usaste por última vez de esa misma aplicación, aunque esté minimizada o en otro escritorio. La barra muestra un botón por grupo.
+
+La primera ventana normal se centra en el área de trabajo, salvo que haya una posición guardada. Las pestañas nuevas aparecen al final de la fila, directamente en la posición que hayas elegido para la ventana. Puedes mover la ventana arrastrando el espacio libre de la barra y maximizarla o restaurarla con doble clic.
+
+El botón **+** abre la terminal predeterminada. Cada **×** cierra su pestaña. La del extremo derecho solo cierra la sesión activa. Usa la rueda sobre la barra para recorrer las pestañas que no quepan.
+
+Haz clic en una pestaña para seleccionarla. Para separarla, mantén pulsado el botón izquierdo y arrástrala fuera de la tira de pestañas. El proceso sigue en marcha. Si quieres volver a unirla, suéltala sobre la barra del grupo.
+
+Desk usa los grupos de Hyprland para las terminales flotantes como Foot. Respeta las ventanas fijadas, los grupos bloqueados y las aplicaciones de terminal con identificador propio. Con esta opción, Hyprland muestra los títulos y limita la unión por arrastre a la barra de los grupos de todo el escritorio. Si el fondo degradado de los grupos de Hyprland tiene esquinas cuadradas, Desk redondea sus extremos. Este ajuste también se aplica al fondo de otros grupos. Si ya tenías desactivada esa unión, seguirá desactivada. Puedes deshabilitar la función con `terminalTabs = false` en `~/.config/hypr/desk/options.lua`. Al recargar, las ventanas existentes siguen separadas.
 
 ## Uso
 

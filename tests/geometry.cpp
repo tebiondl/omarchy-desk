@@ -3,6 +3,10 @@
 using namespace desk;
 
 int main() {
+    static_assert(!tabs::outsideStrip(-800, 10, 800, 28, -400, 20));
+    static_assert(!tabs::outsideStrip(-800, 10, 800, 28, -400, 42));
+    static_assert(tabs::outsideStrip(-800, 10, 800, 28, -400, 55));
+    static_assert(tabs::outsideStrip(-800, 10, 800, 28, 12, 20));
     constexpr Rect screen{-1920, -100, 1920, 1080};
     static_assert(hit(screen, -1921, -60) == Zone::none);
     static_assert(hit(screen, -1920, 500) == Zone::left);

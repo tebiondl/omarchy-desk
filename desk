@@ -184,8 +184,8 @@ def build(dest=ROOT / "build"):
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
         binary = Path(tmp) / "desk.so"
         subprocess.run([compiler, "-std=c++23", "-shared", "-fPIC", "-fno-gnu-unique", "-O1",
-                        *shlex.split(pkg("--cflags", "hyprland", "lua")), ROOT / "native/desk.cpp",
-                        "-o", binary, *shlex.split(pkg("--libs", "lua"))], check=True, timeout=240)
+                        *shlex.split(pkg("--cflags", "hyprland", "lua", "pangocairo")), ROOT / "native/desk.cpp",
+                        "-o", binary, *shlex.split(pkg("--libs", "lua", "pangocairo"))], check=True, timeout=240)
         binary.replace(dest / "desk.so")
     print("Built for Hyprland", version())
     return dest / "desk.so"
@@ -213,7 +213,7 @@ def preflight():
     modes = (SYSTEM / "default/hypr/workspace-modes.lua").read_text()
     check(len(re.findall(r"(?m)^[ \t]+unmaximize_others\([ \t]*window[ \t]*\)[ \t]*$", modes)) == 1,
           "Omarchy workspace code has changed. Check compatibility before updating.")
-    pkg("--exists", "hyprland", "lua")
+    pkg("--exists", "hyprland", "lua", "pangocairo")
     for module in (ROOT / "hypr").glob("*.lua"):
         subprocess.run(["luac", "-p", module], check=True)
     subprocess.run(["omarchy-plugin-validate", ROOT / "plugin"], check=True)

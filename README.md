@@ -20,6 +20,14 @@ The [Hyprland screen shader](https://wiki.hypr.land/0.57.0/configuring/core/conf
 
 The command adds a marked import to `~/.config/hypr/hyprland.lua`, installs `~/.config/hypr/desk-oled.lua` and nine shaders under `~/.local/share/omarchy-desk/pixel-shift/`, and saves a receipt and original config in `~/.local/state/omarchy-desk/pixel-shift.json`. If an Omarchy reset removes the import, run `./desk pixel-shift on` again. The status command reports the live setting only when Hyprland IPC is available.
 
+## Terminal tabs
+
+Press **Super + Enter** or **Shift-click the terminal button** to open a shell. The first launch opens a window. Later launches join the last focused window of the same terminal app, even if it is minimized or on another workspace. The taskbar shows one button per group. Click a tab to switch sessions or drag it out of the tab strip with the left mouse button to give it its own window. The running process stays open.
+
+The tab strip includes a **+** for the default terminal and a close button on each tab. The far-right close button also closes only the active session. Drag empty space to move the window or double-click it to toggle maximization. Scroll the strip to reach tabs beyond the visible range. The first regular window opens centered above the panel unless a saved position takes precedence. New tabs appear at the far right, directly in the existing frame. Adding a tab preserves the position you chose.
+
+Desk uses Hyprland groups for plain floating terminals, including Foot. It leaves dedicated TUI app IDs, pinned windows and locked groups alone. The native module enables plain drag-out. While this feature is enabled, Hyprland shows group titles and accepts drops on group bars instead of anywhere on a group. When the native group gradient is square, Desk rounds its outer edges to match the window corners. This also affects the background of other Hyprland groups. An explicit setting disabling group drops is respected. Set `terminalTabs = false` in `~/.config/hypr/desk/options.lua` to opt out. Existing windows are never merged on reload.
+
 ## What changes
 
 - The default workspace layout becomes floating. Explicit per-workspace layouts take priority. Windows use click-to-focus, wider resize targets and magnetic edges.
@@ -43,7 +51,7 @@ Tiled workspaces keep directional focus. Fullscreen video keeps its own fullscre
 
 ## Install from a local checkout
 
-Use a regular desktop account with the standard Omarchy Lua configuration and XDG directories. You need Python 3.10+, Bash, jq, pkg-config, GCC with C++23, Hyprland headers matching your installation, Lua with luac and the Omarchy shell tools. Desktop actions use xdg-open and optionally xdg-user-dir. The installer never fetches code or invokes sudo.
+Use a regular desktop account with the standard Omarchy Lua configuration and XDG directories. You need Python 3.10+, Bash, jq, pkg-config, GCC with C++23, Hyprland headers matching your installation, PangoCairo, Lua with luac and the Omarchy shell tools. Desktop actions use xdg-open and optionally xdg-user-dir. The installer never fetches code or invokes sudo.
 
 ~~~sh
 ./desk plan

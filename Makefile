@@ -1,4 +1,4 @@
-.PHONY: build test check render test-oled
+.PHONY: build test check render test-oled test-tabs
 build:
 	./desk build
 
@@ -10,11 +10,12 @@ test:
 	@set -e; tmp=$$(mktemp -d); trap 'rm -rf -- "$$tmp"' EXIT; \
 	  mkdir -p "$$tmp/.local/state/omarchy-desk"; HOME="$$tmp" DESK_TEST_HOME="$$tmp" lua tests/windows.lua; \
 	  mkdir -p "$$tmp/.local/share/omarchy-desk/pixel-shift"; HOME="$$tmp" lua tests/shift.lua
+	lua tests/terminals.lua
 	python3 -m unittest discover -s tests -v
 	bash -n scripts/omarchy-hyprland-window-minimize
 	bash -n scripts/post-update
 
-check: test
+check: test test-tabs
 	./tests/integration stock
 
 test-oled:
@@ -23,3 +24,9 @@ test-oled:
 
 render:
 	./tests/render
+
+test-tabs:
+	mkdir -p build
+	$(CXX) -std=c++20 -Wall -Wextra -Werror tests/tab_strip.cpp -o build/tab-strip $$(pkg-config --cflags --libs pangocairo)
+	./build/tab-strip
+	QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests/tst_tabs.qml

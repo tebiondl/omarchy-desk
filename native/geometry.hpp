@@ -3,6 +3,12 @@
 #include <cmath>
 
 namespace desk {
+namespace tabs {
+constexpr bool outsideStrip(double x, double y, double w, double h, double px, double py) {
+    constexpr int tolerance = 8;
+    return px < x - tolerance || px > x + w + tolerance || py < y - tolerance || py > y + h + tolerance;
+}
+}
 struct Rect {
     int x, y, w, h;
     bool operator==(const Rect&) const = default;
