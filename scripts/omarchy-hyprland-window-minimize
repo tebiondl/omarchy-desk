@@ -5,13 +5,31 @@ address=${1:-$(hyprctl -j activewindow | jq -er .address)}
 # Never strand a minimized window if the user removed the widget and dock.
 jq -e '(.dock.visibility != "off") or any(.bar.layout.left[]?; .id == "desk.taskbar")' \
   "$HOME/.config/omarchy/shell.json" >/dev/null || exit 1
-info=$(hyprctl -j clients | jq -e --arg a "$address" 'first(.[] | select(.address==$a))')
-ws=$(jq -er '.workspace.id' <<<"$info")
-[[ $ws =~ ^[1-9][0-9]*$ ]] || exit 1
-# Preserve the workspace marker understood by the Omarchy layout switcher.
-while read -r tag; do
-  [[ $tag =~ ^omarchy-minimized-from-[0-9]+$ ]] || continue
-  hyprctl dispatch "hl.dsp.window.tag({window='address:$address',tag='-$tag'})" >/dev/null
-done < <(jq -r '.tags[]?' <<<"$info")
-hyprctl dispatch "hl.dsp.window.tag({window='address:$address',tag='+omarchy-minimized-from-$ws'})" >/dev/null
-hyprctl dispatch "hl.dsp.window.move({window='address:$address',workspace='special:minimized',follow=false})" >/dev/null
+# Choose the next window before moving the focused one. Hyprland otherwise
+# hit-tests the old window's center, which can skip a smaller window above it.
+hyprctl eval "
+  local w = hl.get_window('address:$address')
+  if not w or not w.mapped or w.pinned or not w.workspace then return end
+  local id = w.workspace.id
+  if not id or id < 1 then return end
+  for _, tag in ipairs(w.tags) do
+    if tag:match('^omarchy%-minimized%-from%-%d+$') then
+      hl.dispatch(hl.dsp.window.tag({window=w,tag='-'..tag}))
+    end
+  end
+  hl.dispatch(hl.dsp.window.tag({window=w,tag='+omarchy-minimized-from-'..id}))
+  local active, nextWindow = hl.get_active_window(), nil
+  if w.floating and active and active.address == w.address then
+    for _, other in ipairs(hl.get_workspace_windows(tostring(id))) do
+      if other.address ~= w.address and other.mapped and not other.hidden and not other.pinned
+          and other.floating and other.focus_history_id >= 0
+          and (not other.group or (other.group.current and other.group.current.address == other.address)) then
+        nextWindow = other
+      end
+    end
+  end
+  hl.dispatch(hl.dsp.window.move({window=w,workspace='special:minimized',follow=false}))
+  if nextWindow and nextWindow.mapped and nextWindow.workspace and nextWindow.workspace.id == id then
+    hl.dispatch(hl.dsp.focus({window=nextWindow}))
+  end
+" >/dev/null

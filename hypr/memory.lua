@@ -63,8 +63,10 @@ hl.on("window.open",function(w)
     if not p then return end
     hl.dispatch(hl.dsp.window.resize({window=win,relative=false,x=p.w,y=p.h}))
     hl.dispatch(hl.dsp.window.move({window=win,relative=false,x=p.x,y=p.y}))
-    if r.max and not win.workspace.fullscreen_window then
+    local cover, active = win.workspace.fullscreen_window, hl.get_active_window()
+    if r.max and (not cover or (cover.fullscreen == 1 and active and active.address == win.address)) then
       hl.dispatch(hl.dsp.window.fullscreen({window=win,mode="maximized",action="set"}))
+      if hl.plugin.desk_stack then hl.plugin.desk_stack.settle(win, true) end
     end
   end, {type="oneshot",timeout=1})
 end)

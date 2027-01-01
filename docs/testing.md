@@ -12,6 +12,12 @@
 
 The render fixture injects a guide rectangle and adapts Sway toplevels to the widget model. The output lives under build/. Sway exercises the icon fallback. Live window capture uses [Quickshell ScreencopyView](https://quickshell.org/docs/v0.2.1/types/Quickshell.Wayland/ScreencopyView/) with a Wayland toplevel and requires Hyprland's toplevel export protocol.
 
+## Window stacking checks
+
+1. Maximize A and open B already maximized. Capture the first frame when B opens and again when switching back to A. Both should fill the work area immediately. In `hyprctl -j clients`, check the covered window’s size, its disabled input above fullscreen and its `desk-max-behind` tag.
+2. With A in front, open a small C near a corner. Activate B and restore it manually. Expect A, C and B, back to front, with B focused. Click the exposed content of each in turn. Minimize B while C is directly below it but outside B’s center. C should get focus.
+3. Alternate quickly, minimize both maximized apps and bring them back in reverse order. Manually restore each to check the original bounds. Enter and leave fullscreen. Repeat with a tabbed window, changing and closing the selected tab while maximized.
+
 ## Live Folio checks
 
 1. Open two different paths with `folio`. Select the first, then press **+**. Expect three folder tabs with the new one last, one task button and unchanged window geometry. Enter a directory and verify the active tab label changes.

@@ -20,6 +20,12 @@ The [Hyprland screen shader](https://wiki.hypr.land/0.57.0/configuring/core/conf
 
 The command adds a marked import to `~/.config/hypr/hyprland.lua`, installs `~/.config/hypr/desk-oled.lua` and nine shaders under `~/.local/share/omarchy-desk/pixel-shift/`, and saves a receipt and original config in `~/.local/state/omarchy-desk/pixel-shift.json`. If an Omarchy reset removes the import, run `./desk pixel-shift on` again. The status command reports the live setting only when Hyprland IPC is available.
 
+## Switching between windows
+
+Click any exposed part of a floating window to bring it forward. Opening a maximized window or switching between maximized apps skips the zoom. If you restore the front window, smaller windows between the two stay visible in their previous order. Minimizing returns focus to the next eligible window in that stack. Terminal and Folio tabs share their window’s maximized state.
+
+Hyprland gives one window per workspace the native maximized state. Desk keeps the other maximized windows at work-area size while covered and restores the native state on activation. Tools that read Hyprland’s fullscreen flag can still report those windows as unmaximized. Manual resizing, snapping, true fullscreen and pinned windows keep their own behavior.
+
 ## Folder tabs in Folio
 
 Use **Super + E**, **Shift-click Files** on the taskbar or click **+** in a Folio window. New Folio windows open as tabs at the right end of the last used Folio window. Following a folder inside Folio updates the current tab. Each window has one taskbar button.

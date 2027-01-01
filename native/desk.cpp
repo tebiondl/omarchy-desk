@@ -135,7 +135,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (!HyprlandAPI::addLuaFunction(handle, "desk", "snap", keyboard))
         throw std::runtime_error("Failed to register hl.plugin.desk.snap");
     desk::tabs::start(handle);
-    desk::stacking::start();
+    desk::stacking::start(handle);
     desk::caption::start();
     auto& events = g_layoutManager->dragController()->m_events;
     motion = events.motion.listen([] {

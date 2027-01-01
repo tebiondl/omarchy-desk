@@ -41,6 +41,12 @@ Si ya tienes una barra de tareas personalizada, usa su identificador de la secci
 
 Guarda tu trabajo. La barra puede reaccionar al cambiar sus archivos. Cierra la sesión y vuelve a entrar para cargar todos los componentes. El instalador conserva la configuración anterior y deja intactos los archivos de `/usr/share`.
 
+## Cambiar entre ventanas
+
+Haz clic en cualquier zona visible de una ventana flotante para traerla al frente. Al abrir una ventana maximizada o alternar entre dos maximizadas, la ventana aparece a tamaño completo. Si restauras la de delante, las ventanas pequeñas que había entre ambas reaparecen en el mismo orden. Al minimizar, el foco pasa a la siguiente ventana disponible. Las pestañas de terminal y Folio comparten el estado de maximización.
+
+Hyprland solo asigna el estado nativo de maximización a una ventana por escritorio. Desk mantiene las demás maximizadas al tamaño del área de trabajo mientras están cubiertas y recupera el estado nativo al activarlas. Las herramientas que leen ese indicador pueden mostrar las ventanas del fondo como normales. El ajuste manual de tamaño, el anclaje a los bordes, la pantalla completa y las ventanas fijadas conservan su propio comportamiento.
+
 ## Pestañas de carpetas en Folio
 
 Pulsa **Super + E**, haz **Mayús + clic en Archivos** en la barra de tareas o pulsa **+** en Folio. Cada ventana nueva de Folio se añade como pestaña al final de la última ventana de Archivos que usaste. Al entrar en una carpeta dentro de Folio, se actualiza la pestaña actual. Cada ventana ocupa un solo botón en la barra de tareas.
