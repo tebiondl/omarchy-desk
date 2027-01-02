@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Preserves widgets moved ahead of the taskbar or tray when applying unrelated updates.
+
+- Keeps Bambu Studio’s splash at its native size with manual window memory enabled, avoiding black margins and protecting the editor’s saved size and maximization.
+
+- Restores maximized windows during the opening event to prevent a flash at the normal size.
+
 - Adds `windows.memory.manualSize` to remember a floating window’s last manual size across snaps, maximization and relaunches. Closing the app still records whether to open maximized.
 
 - Adds an optional Folio action to create a .txt file by right-clicking a folder or, with `apps.folio.newText.background`, empty space inside it.

@@ -25,7 +25,7 @@ hl = {
   dispatch=function(cmd) table.insert(calls,cmd) end, plugin={hyprbars={}},
   exec_cmd=function(cmd) table.insert(calls,{name=cmd}) end,
   version=function() return "test" end, env=function() end,
-  dsp={window={move=action("move"), resize=action("resize"), fullscreen=action("fullscreen")},
+  dsp={window={move=action("move"), resize=action("resize"), center=action("center"), fullscreen=action("fullscreen")},
        focus=action("focus")}
 }
 o = {
@@ -33,13 +33,14 @@ o = {
   rebind=function(key,desc,fn) keys[key]=fn end,
   shell_quote=function(value) return value end
 }
-local function open(addr, regular, class)
+local function open(addr, regular, class, state, props)
   local w = {
-    address=addr, class=class or "Browser", mapped=true, floating=true, fullscreen=0,
+    address=addr, class=class or "Browser", mapped=true, floating=true, fullscreen=state or 0,
     tags={["omarchy-mode-opened"]=regular,["omarchy-floating-workspace"]=true},
     monitor={x=10,y=0,width=1440,height=900,scale=1,reserved={bottom=50}},
     size={x=800,y=450},at={x=80,y=80},workspace={id=1},
   }
+  for key,value in pairs(props or {}) do w[key]=value end
   windows[addr]=w
   events["window.open"](w)
   return w
@@ -226,12 +227,17 @@ hl.dispatch=function(cmd)
   end
   table.insert(calls,cmd)
 end
+local openingRule
+hl.window_rule=function(rule) openingRule=rule end
+package.loaded["hypr.desk.options"]={remember={manualSize=false}}
+dofile("hypr/memory.lua")
+assert(not openingRule)
 package.loaded["hypr.desk.options"]={remember={manualSize=true,position=false,maximized=true}}
 local function launch(state)
   dofile("hypr/memory.lua")
-  active=open("0xa",true,"Editor")
-  active.fullscreen=state
-  flush()
+  active=open("0xa",true,"Editor",state)
+  -- The compositor can send a configure before the first timer fires.
+  assert(#pending==0, "Window memory must finish placement during window.open")
   return active
 end
 local function drag(button,width,height)
@@ -252,12 +258,15 @@ active=w
 w.fullscreen=1
 w.size={x=1440,y=850}
 close(w)
+calls={}
 w=launch(0)
+assert(#calls==2 and calls[1].name=="resize" and calls[2].name=="fullscreen")
 assert(w.fullscreen==1 and w.size.x==1024 and w.size.y==650)
 -- A client that starts maximized needs its free size when first restored.
 close(w)
+calls={}
 w=launch(1)
-assert(w.fullscreen==1)
+assert(w.fullscreen==1 and #calls==0)
 w.fullscreen=0
 events["window.fullscreen"](w)
 flush()
@@ -274,3 +283,42 @@ w=launch(0)
 assert(w.fullscreen==1 and w.size.x==901 and w.size.y==620)
 close(w)
 print("Manual resize, snap, maximized relaunch and client-requested maximize OK")
+
+-- Preserve the splash's requested X11 size even when it later gains focus.
+assert(openingRule.name=="desk-bambu-native-opening" and openingRule.size=="" and not openingRule.move)
+assert(openingRule.match.xwayland and openingRule.match.initial_class=="^BambuStudio$")
+assert(openingRule.match.modal==false and openingRule.match.tag=="omarchy-mode-opened")
+local file=assert(io.open(os.getenv("HOME").."/.local/state/omarchy-desk/windows","a"))
+file:write("bambustudio 0 0 320 320 1\n")
+file:close()
+local function openBambu(side)
+  dofile("hypr/memory.lua")
+  calls={}
+  local props={xwayland=true,active=false,size=side and {x=side,y=side}}
+  close(open("0xe",false,"BambuStudio",0,props))
+  assert(#calls==0)
+  local splash=open("0xc",true,"BambuStudio",0,props)
+  splash.active=true
+  close(splash)
+  if side then
+    assert(#calls==1 and calls[1].name=="center" and calls[1].args.window==splash)
+  else
+    assert(#calls==0) -- another rule gave the splash generic workspace dimensions
+  end
+  active=open("0xd",true,"BambuStudio",0,{xwayland=true,active=true})
+  return active
+end
+w=openBambu(320)
+assert(w.fullscreen==1 and w.size.x==800 and w.size.y==450)
+w.fullscreen=0
+drag("mouse:272",1000,610)
+w.fullscreen=1
+close(w)
+w=openBambu(480)
+assert(w.fullscreen==1 and w.size.x==1000 and w.size.y==610)
+w.fullscreen=0
+close(w)
+w=openBambu()
+assert(w.fullscreen==0 and w.size.x==1000 and w.size.y==610)
+close(w)
+print("Bambu Studio splash exclusion, stale bounds and main window memory OK")

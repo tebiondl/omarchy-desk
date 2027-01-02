@@ -6,6 +6,9 @@ import unittest
 from unittest.mock import patch
 import os
 import subprocess
+from types import SimpleNamespace
+
+from desk_core import shared
 
 
 class Installer(unittest.TestCase):
@@ -32,6 +35,19 @@ class Installer(unittest.TestCase):
         expected["bar"]["position"] = "left"
         expected["bar"]["layout"]["right"].append({"id": "custom"})
         self.assertEqual(expected, json.loads(old))
+
+    def test_reapply_preserves_widgets_inserted_before_taskbar(self):
+        desk = SimpleNamespace(**self.api)
+        settings = {"taskbar": {"replace": "site.tasks", "section": "left"}}
+        new, resources = shared.shell(desk, self.shell, settings, {})
+        saved = dict(original=self.shell, installed=new, resources=resources)
+        edited = json.loads(new)
+        layout = edited["bar"]["layout"]
+        layout["left"].insert(1, {"id": "omarchy.keyboard-layout"})
+        original = shared.undo_shell(desk, json.dumps(edited), saved)
+        self.assertEqual(json.loads(original)["bar"]["layout"]["left"][2]["id"], "site.tasks")
+        reapplied, _ = shared.shell(desk, original, settings, {})
+        self.assertEqual(json.loads(reapplied), edited)
 
     def test_shift_paths(self):
         points = self.api["OFFSETS"]

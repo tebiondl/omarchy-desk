@@ -15,6 +15,10 @@ The render fixture injects a guide rectangle and adapts Sway toplevels to the wi
 
 ## Window size and maximization
 
+On XWayland with manual size memory enabled, launch Bambu Studio 2.9 with another maximized window behind it. At 150% with unscaled XWayland and GDK_SCALE=1, check that the splash is centered at 320 × 320 logical pixels with no black margins. Check the splash separately from the editor, which can still flash white and black while loading Home and initializing OpenGL. Resize the editor, maximize with Bambu's own button, close and reopen. Only the editor should maximize. Restore and verify its size, then close and reopen without maximizing. The splash must leave the editor's saved state intact in both cases.
+
+With opening animations enabled, reopen a saved maximized window over another maximized app. Check that the first visible frame fills the work area. In an isolated Wayland test client the first nonzero size sent after mapping should be the maximized size. Restore the window and verify the saved dimensions. Repeat with a single terminal tab and with no other window open.
+
 Enable `windows.resize` and `windows.memory` with `manualSize`, `size` and `maximized` on and `position` off. Drag an outside edge, maximize, close and reopen. Restore the maximized window and check its exact previous size. Repeat with Super + right-drag, snap to one side, close and reopen. Expect the last manual size without maximization. Repeat with another app maximized behind it and with a tab group. Confirm that an unrelated app and a secondary dialog retain their own geometry.
 
 ## Window stacking checks

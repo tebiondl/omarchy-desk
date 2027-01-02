@@ -38,12 +38,36 @@ local function save()
   if out:close() then os.rename(file .. ".tmp",file) end
 end
 
+local function bambu(w)
+  return w.xwayland and w.class == "BambuStudio"
+end
+
+if manual then
+  -- Let XWayland map the fixed-size splash at its requested size. Applying
+  -- the workspace cascade leaves the unused part of its buffer black.
+  -- The editor still receives its saved geometry during window.open.
+  hl.window_rule({
+    name="desk-bambu-native-opening",
+    match={xwayland=true,initial_class="^BambuStudio$",modal=false,tag="omarchy-mode-opened"},
+    size="",
+  })
+end
+
+-- Bambu 2.9's X11 splash is fixed at 480px square (320 at 150%).
+-- Its main frame has a much larger minimum size.
+local function splashSize(width,height)
+  return width == height and width <= 480
+end
+
 -- Only touch regular windows claimed by Omarchy. Independent float rules,
 -- modals, PiP, and secondary windows of a running app keep their own geometry.
-local function eligible(w)
+local function managed(w)
   return w and w.floating and w.monitor and w.workspace and (tonumber(w.workspace.id) or 0)>0
     and not w.pinned and not o.has_tag(w,"pip") and o.has_tag(w,"omarchy-mode-opened")
     and o.has_tag(w,"omarchy-floating-workspace")
+end
+local function eligible(w)
+  return managed(w) and not (bambu(w) and splashSize(w.size.x,w.size.y))
 end
 local function claim(w)
   local id = geo.key(w.class)
@@ -117,40 +141,63 @@ local function restore(win,r)
   hl.dispatch(hl.dsp.window.move({window=win,relative=false,x=p.x,y=p.y}))
 end
 
-local function place(address,id,opening)
-  hl.timer(function()
-    local win = hl.get_window("address:" .. address)
-    local r = records[id]
-    if not r or not eligible(win) or not win.mapped or primary[id] ~= address then return end
-    if win.group and win.group.size > 1 and (manual or o.has_tag(win,"desk-terminal")
-        or o.has_tag(win,"desk-files") or o.has_tag(win,"desk-app-tab")) then return end
-    if win.fullscreen == 1 and opening and manual and settings.maximized ~= false and not r.max then
-      hl.dispatch(hl.dsp.window.fullscreen({window=win,mode="maximized",action="unset"}))
-    end
-    -- A client may open maximized. Defer its normal bounds until the first
-    -- real restore, skipping transfers of the workspace's maximized slot.
-    if win.fullscreen ~= 0 or parked(win) then
-      if manual then pending[address] = id end
-      return
-    end
-    pending[address] = nil
-    restore(win,r)
-    local cover, active = win.workspace.fullscreen_window, hl.get_active_window()
-    if opening and settings.maximized ~= false and r.max and (not cover or (cover.fullscreen == 1 and active and active.address == win.address)) then
-      hl.dispatch(hl.dsp.window.fullscreen({window=win,mode="maximized",action="set"}))
-      if hl.plugin.desk_stack then hl.plugin.desk_stack.settle(win, true) end
-    end
-  end, {type="oneshot",timeout=1})
+local function place(win,id,opening)
+  if not win then return end
+  local address = win.address
+  local r = records[id]
+  if not r or not eligible(win) or not win.mapped or primary[id] ~= address then return end
+  if win.group and win.group.size > 1 and (manual or o.has_tag(win,"desk-terminal")
+      or o.has_tag(win,"desk-files") or o.has_tag(win,"desk-app-tab")) then return end
+  if win.fullscreen == 1 and opening and manual and settings.maximized ~= false and not r.max then
+    hl.dispatch(hl.dsp.window.fullscreen({window=win,mode="maximized",action="unset"}))
+  end
+  -- A client may open maximized. Defer its normal bounds until the first
+  -- real restore, skipping transfers of the workspace's maximized slot.
+  if win.fullscreen ~= 0 or parked(win) then
+    if manual then pending[address] = id end
+    return
+  end
+  pending[address] = nil
+  restore(win,r)
+  local cover, active = win.workspace.fullscreen_window, hl.get_active_window()
+  if opening and settings.maximized ~= false and r.max and (not cover or (cover.fullscreen == 1 and active and active.address == win.address)) then
+    hl.dispatch(hl.dsp.window.fullscreen({window=win,mode="maximized",action="set"}))
+    if hl.plugin.desk_stack then hl.plugin.desk_stack.settle(win, true) end
+  end
 end
 
 hl.on("window.open",function(w)
+  -- The splash maps without focus and can acquire it later. Never claim it,
+  -- even if another workspace rule has overridden its native dimensions.
+  if bambu(w) and not w.active then
+    if manual and managed(w) and not primary.bambustudio and w.fullscreen == 0
+        and splashSize(w.size.x,w.size.y) then
+      hl.dispatch(hl.dsp.window.center({window=w}))
+    end
+    return
+  end
   local id = claim(w)
-  if id and records[id] then place(w.address,id,true) end
+  if not id or not records[id] then return end
+  local r = records[id]
+  if bambu(w) and splashSize(r.w,r.h) and w.fullscreen == 0 then
+    -- Keep the saved maximization, but replace stale splash bounds with the
+    -- main window's normal opening geometry before maximizing it.
+    local normal = bounds(w)
+    normal.max = r.max
+    records[id] = normal
+  end
+  -- Workspace placement, tab grouping and titlebars have run. Apply the saved
+  -- bounds and maximization together before Hyprland sends the mapped size.
+  place(w,id,true)
 end)
 
 hl.on("window.fullscreen",function(w)
-  local id = pending[w.address]
-  if id and w.fullscreen == 0 then place(w.address,id,false) end
+  local address, id = w.address, pending[w.address]
+  if not id or w.fullscreen ~= 0 then return end
+  -- Let history distinguish a manual restore from a transfer to another app.
+  hl.timer(function()
+    if pending[address] == id then place(hl.get_window("address:" .. address),id,false) end
+  end, {type="oneshot",timeout=1})
 end)
 
 hl.on("window.close",function(w)

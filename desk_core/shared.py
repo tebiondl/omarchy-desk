@@ -74,7 +74,12 @@ def undo_shell(d, text, saved):
                 for key in ("pinned", "hidden"):
                     if key in matches[0][2]:
                         old[key] = matches[0][2][key]
-            layout[item["section"]].insert(item["index"], old)
+            # Other widgets may have moved since installation. Restore the
+            # replaced widget in place when it still belongs to this section.
+            index = item["index"]
+            if len(matches) == 1 and matches[0][0] == item["section"]:
+                index = matches[0][1]
+            layout[item["section"]].insert(index, old)
     if res["service"]:
         new["plugins"] = [p for p in new.get("plugins", []) if p.get("id") != "desk.desktop"]
         if not new["plugins"] and "plugins" not in orig:
