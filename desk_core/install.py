@@ -15,6 +15,7 @@ from .migration import external
 
 UNDO = Path(".local/state/omarchy-desk/rollback.json")
 PLUGIN_DIR = Path(".config/omarchy/plugins")
+NEW_TEXT_PLUGIN = Path(".local/share/folio/plugins/desk-new-text")
 
 
 def sources():
@@ -53,6 +54,9 @@ def preflight(d, a, native, lua):
         tools.add("gtk-launch")
     if "tray.apps" in a:
         tools.add("patch")
+        if a["tray.apps"].get("recoverIcons"):
+            d.check(subprocess.run(["python3", "-c", "import dbus"], capture_output=True).returncode == 0,
+                    "Install python-dbus for tray.apps.recoverIcons")
     for tool in tools:
         d.check(shutil.which(tool), f"Missing {tool}")
 
@@ -78,23 +82,36 @@ def rollback(d):
     changes.commit(d.verify if d.LUA in changes.items else None)
 
 
-def app_changes(d, changes, old, a, preview):
+def folio_settings(a):
+    # The path bar and empty-space menu share one Qt launcher.
+    if a.get("apps.folio.newText", {}).get("background"):
+        return dict(a.get("apps.folio.path", {"blankClick": False, "terminal": False}), newText=True)
+    return a.get("apps.folio.path")
+
+
+def app_changes(d, changes, old, a, record, builds, preview):
+    if folio_settings(a) is not None:
+        d.check(old.get("folioSource") or not d.read(d.FOLIO_STATE),
+                "Folio already managed by a standalone command. Disable it explicitly before adopting.")
+        record["folioSource"] = d.fingerprint((ROOT / "native/folio_cmd.cpp").read_bytes() +
+                                             (ROOT / "scripts/folio").read_bytes())
+        if (old.get("folioSource") != record["folioSource"] or not d.read(d.FOLIO_PLUGIN)
+                or not d.read(d.FOLIO)):
+            builds.append(str(d.FOLIO_PLUGIN))
+            d.folio_cmd("on", changes, preview=preview)
+    elif old.get("folioSource"):
+        d.folio_cmd("off", changes)
+
     managed = {k for k, v in old.get("config", {}).get("features", {}).items() if v["enabled"]}
-    for key, state, op in (("apps.folio.path", d.FOLIO_STATE, d.folio_cmd),
-                           ("apps.bambu.scale", d.BAMBU_STATE, d.bambu_scale),
+    for key, state, op in (("apps.bambu.scale", d.BAMBU_STATE, d.bambu_scale),
                            ("apps.browser.links", d.BROWSER_STATE, d.browser_links)):
         if key not in managed and key not in a:
             continue
         d.check(key in managed or not d.read(state),
                 f"{key} already managed by a standalone command. Disable it explicitly before adopting.")
         action = a[key].get("scale", "on") if key in a else "off"
-        if key == "apps.folio.path":
-            src = d.fingerprint((ROOT / "native/folio_cmd.cpp").read_bytes() + (ROOT / "scripts/folio").read_bytes())
-            if key not in managed or action == "off" or old.get("folioSource") != src or not d.read(d.FOLIO_PLUGIN):
-                op(action, changes, preview=preview)
-        else:
-            with contextlib.redirect_stdout(io.StringIO()):
-                op(action, changes)
+        with contextlib.redirect_stdout(io.StringIO()):
+            op(action, changes)
 
 
 def files_for(d, a, outputs, native, lua):
@@ -118,6 +135,7 @@ def files_for(d, a, outputs, native, lua):
         add(d.OPTIONS, runtime.options(a, native))
         subprocess.run(["luac", "-p", "-"], input=files[d.OPTIONS][0], check=True)
     for script, used in (("desk-titlebar", "windows.titles" in a),
+                         ("desk-tray-recover", a.get("tray.apps", {}).get("recoverIcons")),
                          ("desktop-action", "desk.desktop" in outputs),
                          ("omarchy-hyprland-window-minimize", native or "taskbar" in a)):
         if used:
@@ -127,8 +145,13 @@ def files_for(d, a, outputs, native, lua):
             if path.suffix == ".lua":
                 data = data.replace(b"local interval = 240", f'local interval = {a["oled.screen"]["seconds"]}'.encode())
             add(path, data)
-    if "apps.folio.path" in a:
-        add(d.DATA / "apps/folio/settings.json", d.encode(a["apps.folio.path"]).encode())
+    prefs = folio_settings(a)
+    if prefs is not None:
+        add(d.DATA / "apps/folio/settings.json", d.encode(prefs).encode())
+    if "apps.folio.newText" in a:
+        source = ROOT / "features/apps.folio.newText/plugin"
+        for name in ("create.py", "i18n/en.json", "i18n/es.json", "manifest.json"):
+            add(NEW_TEXT_PLUGIN / name, (source / name).read_bytes(), 0o700 if name == "create.py" else 0o600)
     return files
 
 
@@ -136,7 +159,7 @@ def prepare(d, old, data, preview=True, remove=False, rebuild=False):
     a = {} if remove else {k: v["settings"] for k, v in data["features"].items() if v["enabled"]}
     engines = {CAT[k]["engine"] for k in a}
     native = "native" in engines
-    lua = native or "lua" in engines or "taskbar" in a
+    lua = native or "lua" in engines or "taskbar" in a or "windows.floating" in a
     if not remove:
         preflight(d, a, native, lua)
     outputs = runtime.plugins(d, a)
@@ -155,19 +178,21 @@ def prepare(d, old, data, preview=True, remove=False, rebuild=False):
     if native:
         path = d.DATA / f"desk-{d.version()}.so"
         header = runtime.header(a)
+        inputs = {rel: value for rel, (value, _) in sorted(files.items()) if rel.parent.name == "native"}
         record["nativeSource"] = d.fingerprint(header.encode() + b"".join(
-            value for rel, (value, _) in sorted(files.items()) if rel.parent.name == "native"))
+            value for rel, value in inputs.items() if rel.stem != "folio_cmd"))
+        unchanged = old.get("nativeSource") == record["nativeSource"]
+        if not unchanged and old.get("nativeSource"):
+            # Older receipts counted Folio's separate Qt plugin as part of Hyprland.
+            unchanged = old["nativeSource"] == d.fingerprint(header.encode() + b"".join(
+                (d.read(rel) or b"") if rel.stem == "folio_cmd" else value for rel, value in inputs.items()))
         existing = d.read(path)
-        if rebuild or not existing or old.get("nativeSource") != record["nativeSource"]:
+        if rebuild or not existing or not unchanged:
             builds.append(str(path))
             if not preview:
                 with tempfile.TemporaryDirectory() as work:
                     existing = d.build(Path(work), header).read_bytes()
         files[path] = (existing or b"", 0o700)
-    if "apps.folio.path" in a:
-        record["folioSource"] = d.fingerprint((ROOT / "native/folio_cmd.cpp").read_bytes() + (ROOT / "scripts/folio").read_bytes())
-        if old.get("folioSource") != record["folioSource"] or not d.read(d.FOLIO_PLUGIN):
-            builds.append(str(d.FOLIO_PLUGIN))
     for path, (content, mode) in files.items():
         raw = d.read(path)
         migrate = path == d.OPTIONS and old and old.get("format") != 2
@@ -175,7 +200,7 @@ def prepare(d, old, data, preview=True, remove=False, rebuild=False):
                 f"Refusing to overwrite {path}")
         changes.add(path, content, mode)
         record["files"][str(path)] = d.fingerprint(content)
-    app_changes(d, changes, old, a, preview)
+    app_changes(d, changes, old, a, record, builds, preview)
     if not remove:
         changes.add(CONFIG, d.encode(data))
     changes.items.update(configs.items)
@@ -198,8 +223,14 @@ def prepare(d, old, data, preview=True, remove=False, rebuild=False):
                 previous=old.get("config", {}).get("features", {}), features=data["features"] if not remove else {},
                 external=external(d), warnings=warnings,
                 restart="Sign out and back in" if native or d.LUA in configs.items else "Reload affected apps")
-    if "apps.folio.path" in a and str(d.FOLIO_PLUGIN) in builds:
+    if str(d.FOLIO_PLUGIN) in builds:
         info["buildOutputs"] = [str(d.FOLIO), str(d.FOLIO_STATE), str(d.FOLIO_PLUGIN)]
+    if d.DATA / "apps/folio/settings.json" in changes.items or str(d.FOLIO_PLUGIN) in builds:
+        folio_files = {CONFIG, d.RECEIPT, d.FOLIO, d.FOLIO_STATE, d.FOLIO_PLUGIN}
+        if all(p in folio_files or p.is_relative_to(d.DATA / "src") or
+               p.is_relative_to(d.DATA / "apps/folio") or p.is_relative_to(NEW_TEXT_PLUGIN)
+               for p in changes.items) and set(builds) <= {str(d.FOLIO_PLUGIN)}:
+            info["restart"] = "Reopen Folio"
     if not paths and not builds:
         info["restart"] = "No changes"
     if "windows.floating" not in a and native:
@@ -224,9 +255,10 @@ def doctor(d, old):
     if old:
         if old.get("format") == 2 and json.loads(d.read(CONFIG) or b"{}") != old["config"]:
             problems.append("Unapplied settings or missing config.json")
-        for key, state, files in (("apps.folio.path", d.FOLIO_STATE, [d.FOLIO, d.FOLIO_PLUGIN]),
-                                  ("apps.bambu.scale", d.BAMBU_STATE, [d.LAUNCHER, d.RUNNER])):
-            if old.get("config", {}).get("features", {}).get(key, {}).get("enabled"):
+        bambu = old.get("config", {}).get("features", {}).get("apps.bambu.scale", {}).get("enabled")
+        for enabled, state, files in ((old.get("folioSource"), d.FOLIO_STATE, [d.FOLIO, d.FOLIO_PLUGIN]),
+                                      (bambu, d.BAMBU_STATE, [d.LAUNCHER, d.RUNNER])):
+            if enabled:
                 saved = json.loads(d.read(state) or b"{}")
                 for path in files:
                     if d.fingerprint(d.read(path) or b"") != saved.get(str(path)):

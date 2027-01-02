@@ -6,8 +6,18 @@ trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run DBUS_SESSION_BUS_ADDRESS=disabled:
 unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software FOLIO_PLUGINS_PATH=$tmp/empty
-mkdir -m 700 "$tmp"/{run,empty,generic,terminal} "$tmp/Demo con espacios"
-./desk apps folio-cmd on
+mkdir -p -m 700 "$tmp"/{run,empty,generic,terminal,.config/omarchy} "$tmp/Demo con espacios/Carpeta"
+echo es-MX > "$tmp/.config/omarchy/language"
+touch "$tmp/Demo con espacios/Carpeta/archivo.txt"
+./desk apply --enable apps.folio.newText --set apps.folio.newText.background=true --json | jq -e '.build|length==1'
+prefs="$tmp/.local/share/omarchy-desk/apps/folio/settings.json"
+jq -e '.newText and (.blankClick == false) and (.terminal == false)' "$prefs"
+./desk enable apps.folio.path --json | jq -e '.build==[]'
+# A reset can remove only the managed launcher, leaving the library intact.
+mv "$tmp/.local/bin/folio" "$tmp/previous-launcher"
+./desk update --json | jq -e '.build|length==1'
+cmp "$tmp/previous-launcher" "$tmp/.local/bin/folio"
+./desk update --json | jq -e '.changeCount==0'
 export PATH="$tmp/.local/bin:$PATH"
 cat > "$tmp/.local/bin/xdg-terminal-exec" <<'STUB'
 #!/bin/sh
@@ -19,7 +29,10 @@ echo '{"Keys":["folio-test"]}' > "$tmp/test.json"
 "${CXX:-g++}" -shared -fPIC -I"$tmp" tests/folio_cmd.cpp -o "$tmp/generic/test.so" $(pkg-config --cflags --libs Qt6Quick Qt6Test)
 QT_PLUGIN_PATH=$tmp QT_QPA_GENERIC_PLUGINS=folio-test timeout 10s folio "$tmp/Demo con espacios"
 printf '%s\n' "--dir=$tmp/Demo con espacios" "--dir=$tmp/terminal" | diff -u - "$tmp/launches"
-./desk apps folio-cmd off
+./desk set apps.folio.newText.background false --json | jq -e '.build==[]'
+test -x "$tmp/.local/bin/folio"
+jq -e '.blankClick and .terminal and (has("newText")|not)' "$prefs"
+./desk disable apps.folio.path >/dev/null
 test ! -e "$tmp/.local/bin/folio"
 test ! -e "$tmp/.local/share/omarchy-desk/apps/folio/generic/desk-folio-cmd.so"
-echo "Folio path commands OK"
+echo "Folio folder menu and path commands OK"

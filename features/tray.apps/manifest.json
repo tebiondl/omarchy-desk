@@ -40,6 +40,10 @@
     "includeWidgets": {
       "type": "boolean",
       "default": true
+    },
+    "recoverIcons": {
+      "type": "boolean",
+      "default": false
     }
   }
 }

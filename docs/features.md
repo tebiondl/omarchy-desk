@@ -43,6 +43,14 @@ Profiles · optional · Engine · native
 | --- | --- | --- |
 | `buttons` | `true` | boolean |
 
+## Create a text document in a folder · `apps.folio.newText`
+
+Profiles · optional · Engine · folio
+
+| Setting | Default | Values |
+| --- | --- | --- |
+| `background` | `false` | boolean |
+
 ## Folio path bar · `apps.folio.path`
 
 Profiles · optional · Engine · folio
@@ -56,6 +64,18 @@ Profiles · optional · Engine · folio
 ## Folder tabs · `apps.folio.tabs`
 
 Profiles · classic · Engine · native
+
+## Steam window controls · `apps.steam.controls`
+
+Profiles · optional · Engine · native
+
+Requires windows.floating, windows.titles
+
+| Setting | Default | Values |
+| --- | --- | --- |
+| `buttons` | `true` | boolean |
+| `drag` | `true` | boolean |
+| `uiScale` | `1` | number 1–3 |
 
 ## Terminal tabs · `apps.terminal.tabs`
 
@@ -184,6 +204,7 @@ Profiles · windows · Engine · tray
 | `primaryClick` | `"menu"` | menu, activate |
 | `closeAfterAction` | `true` | boolean |
 | `includeWidgets` | `true` | boolean |
+| `recoverIcons` | `false` | boolean |
 
 ## Floating workspaces · `windows.floating`
 
@@ -224,6 +245,7 @@ Profiles · windows, classic · Engine · lua
 | --- | --- | --- |
 | `position` | `true` | boolean |
 | `size` | `true` | boolean |
+| `manualSize` | `false` | boolean |
 | `maximized` | `true` | boolean |
 
 ## Resize grips · `windows.resize`

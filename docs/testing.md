@@ -6,14 +6,20 @@
 | --- | --- | --- |
 | `make test` | Linux, Bash, Make, C++20, Python 3.10+, Lua 5.4+ and luac | Snap geometry, tab detachment boundaries, mocked Lua events, config merging, rollback, safety checks, folders and translations |
 | `make test-tabs` | Qt 6 Quick Test, C++20 and PangoCairo | Render the strip at 150% scale, check hit targets, reordering and pointer offsets, and verify button counts when group metadata arrives late or tabs split. |
-| `./tests/folio-cmd` | Folio, Qt 6 Quick and Test, C++20 and pkg-config | Install in a temporary home, check blank space clicks in both panes, breadcrumb and arrow navigation, search and terminal arguments in offscreen Folio and remove the extension. |
+| `./tests/folio-cmd` | Folio, Qt 6 Quick and Test, C++20 and pkg-config | Install in a temporary home, create a text file in the selected folder’s column, check that files omit the action, test path clicks in both panes, breadcrumb and arrow navigation, search and terminal arguments in offscreen Folio and remove the extension. |
 | `make check` | Omarchy build dependencies and Qt 6 Quick Test | Portable tests, native build, manifest validation, installation in a temporary home, simulated update recovery, Hyprland config verification and removal |
 | `make test-oled` | Omarchy, Hyprland headers, C++20, Qt 6 Quick Test, Mesa EGL and GLES 3.2 | Link all nine shaders with Hyprland's vertex shader, compare every output pixel at 1920×1200 and verify the bar, hover and fallback in offscreen Qt. |
 | `make render` | Omarchy, Sway, QtTest, Foot and Grim | Renders the widget, translations and snap guide on a private headless display. A stationary pointer must open one preview card while terminal metadata refreshes every 65 ms. |
 
 The render fixture injects a guide rectangle and adapts Sway toplevels to the widget model. The output lives under build/. Sway exercises the icon fallback. Live window capture uses [Quickshell ScreencopyView](https://quickshell.org/docs/v0.2.1/types/Quickshell.Wayland/ScreencopyView/) with a Wayland toplevel and requires Hyprland's toplevel export protocol.
 
+## Window size and maximization
+
+Enable `windows.resize` and `windows.memory` with `manualSize`, `size` and `maximized` on and `position` off. Drag an outside edge, maximize, close and reopen. Restore the maximized window and check its exact previous size. Repeat with Super + right-drag, snap to one side, close and reopen. Expect the last manual size without maximization. Repeat with another app maximized behind it and with a tab group. Confirm that an unrelated app and a secondary dialog retain their own geometry.
+
 ## Window stacking checks
+
+On a floating workspace with `windows.stacking` enabled, maximize ChatGPT and launch Steam. Check that the main Steam window floats and that returning to ChatGPT fills the work area. Repeat with Chromium and with each client starting maximized. Check the size of Steam's friends list and repeat on an explicitly tiled workspace to confirm that its layout still wins.
 
 1. Maximize A and open B already maximized. Capture the first frame when B opens and again when switching back to A. Both should fill the work area immediately. In `hyprctl -j clients`, check the covered window’s size, its disabled input above fullscreen and its `desk-max-behind` tag.
 2. With A in front, open a small C near a corner. Activate B and restore it manually. Expect A, C and B, back to front, with B focused. Click the exposed content of each in turn. Minimize B while C is directly below it but outside B’s center. C should get focus.
@@ -49,6 +55,8 @@ With a disposable Linux ChatGPT profile, hide the Omarchy titlebar and verify al
 With the Bambu Studio Flatpak on XWayland, hide the Omarchy titlebar. Check the three native buttons, including canceling a close by releasing outside. Drag the blank header, check for flicker and double-click to maximize and restore. Verify File, Save, Undo, the navigation tabs and dialogs still receive normal input. Hover over Preview and Calibration in both maximized and restored windows. Each tooltip should fit its label, appear near the pointer and disappear when the pointer leaves. The main window should retain focus. Repeat at GTK scales 1 and 2 on a display large enough for each minimum size. Show the Omarchy titlebar again and check that Desk releases the client controls.
 
 
+With Steam controls enabled, test a disposable XWayland client of class `steam` with the main Steam window rule, a minimum of 1515 × 900 and 2× UI on a 150% monitor. Hide the extra titlebar. Check a minimum of 1010 × 600 logical units where space permits, the three rightmost 64-pixel cells, release outside to cancel, and dragging from the blank header before and after maximizing. Verify the menus and account area receive clicks, the friends list is unaffected, and showing the extra titlebar restores normal input.
+
 ## Live OLED checks
 
 Run `./desk pixel-shift on`, then `hyprctl reload` and `hyprctl configerrors`. Compare `./desk pixel-shift status` twice, just over four minutes apart. Check the physical edge and a stationary line in a window, pointer alignment, small scrolling updates, fullscreen playback, sleep and multiple outputs. A screen capture may be taken before the final shader. Check for renderer warnings, then compare power use under the same workload with `./desk pixel-shift off`. Verify that the previous cursor, shader, damage and scanout settings return on reload.
@@ -74,7 +82,7 @@ Use a disposable Omarchy login with a matching Hyprland package and headers. Sav
 
 ## Modular beta checks
 
-Run `./tests/modular` on Omarchy to test tray-only installation, changing menu mode, rollback, exact class matching, the Windows profile, repeat updates and removal. `make check` includes it. Run `python3 scripts/catalog-docs.py --check` for generated references.
+Run `./tests/modular` on Omarchy to test tray-only installation, changing menu mode, rollback, exact class matching, the Windows profile, repeat updates and removal. The tray test uses `dbus-run-session`, `python-dbus` and `python-gobject` to simulate surviving apps across two offscreen Quickshell starts. `make check` includes it. Run `python3 scripts/catalog-docs.py --check` for generated references.
 
 In a separate Hyprland session, enable the generic tabs feature with two classes containing different IDs. Give one a desktop launcher. Open two windows per class and an unrelated window. Expect two disjoint groups, two buttons for those groups and an independent unrelated window. Check the + button only where configured. Drag between mismatched classes and verify the drop is rejected. Test detaching, closing, a fresh login and switching off the feature.
 

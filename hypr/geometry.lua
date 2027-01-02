@@ -14,12 +14,14 @@ function M.clamp(entry, area, header)
     y = area.y + math.max(header, math.min(entry.y, area.h - h)), w = w, h = h}
 end
 function M.key(class)
-  if type(class) ~= "string" or #class > 128 or not class:match("^[%w_%.%-]+$") then return end
+  if type(class) ~= "string" or #class > 128 or not class:match("^[%w_%.%+%-][%w_%.%+%- ]*$") then return end
   return class:lower()
 end
 function M.decode(line)
-  local id,x,y,w,h,max = line:match("^([%w_%.%-]+) (%-?%d+) (%-?%d+) (%d+) (%d+) ([01])$")
-  if not M.key(id) or #line > 190 then return end
+  if #line > 190 then return end
+  local id,x,y,w,h,max = line:match("^([%w_%.%+%- ]+) (%-?%d+) (%-?%d+) (%d+) (%d+) ([01])$")
+  id = M.key(id)
+  if not id then return end
   x,y,w,h = tonumber(x),tonumber(y),tonumber(w),tonumber(h)
   if math.abs(x)>100000 or math.abs(y)>100000 or w<1 or h<1 or w>100000 or h>100000 then return end
   return id, {x=x, y=y, w=w, h=h, max=max=="1"}

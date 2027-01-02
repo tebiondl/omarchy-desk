@@ -87,6 +87,8 @@ def baseline(d, path, text, saved):
         return text
     if text in (saved["installed"], saved["original"], None):
         return saved["original"]
+    if path == d.SHELL and json.loads(text) == json.loads(saved["installed"]):
+        return saved["original"]
     if path == d.LAYOUT:
         return text
     stock = d.SYSTEM / "config" / path.relative_to(".config")
@@ -126,6 +128,10 @@ def compose(d, changes, old, a, plugins, need_lua):
             new = d.FLOAT
         elif path == d.SHELL:
             new, record["resources"] = shell(d, original, a, plugins)
+            # Preserve the shell's own formatting and avoid restarting widgets
+            # when only an unrelated feature changed.
+            if text and json.loads(text) == json.loads(new):
+                new = text
             if saved and "resources" in saved and text and text != saved["installed"]:
                 live, prior = json.loads(text), json.loads(saved["installed"])
                 stock = d.SYSTEM / "config/omarchy/shell.json"
@@ -151,9 +157,10 @@ def compose(d, changes, old, a, plugins, need_lua):
             new = original
             if need_lua:
                 d.check("hypr.desk." not in original, "Unmanaged Desk Lua blocks")
-                if "windows.stacking" in a or a.get("windows.snap", {}).get("drag"):
+                workspace_rules = "windows.floating" in a or "windows.stacking" in a
+                if workspace_rules or a.get("windows.snap", {}).get("drag"):
                     new = d.patch_lua(original)
-                    if "windows.stacking" not in a:
+                    if not workspace_rules:
                         new = new.replace(d.BEFORE, "")
                     if not a.get("windows.snap", {}).get("drag"):
                         new = new.replace(d.DISABLED, "")

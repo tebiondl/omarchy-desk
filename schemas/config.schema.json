@@ -119,6 +119,29 @@
             "enabled"
           ]
         },
+        "apps.folio.newText": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "background": {
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
         "apps.folio.path": {
           "type": "object",
           "additionalProperties": false,
@@ -162,6 +185,39 @@
               "type": "object",
               "additionalProperties": false,
               "properties": {},
+              "required": []
+            }
+          },
+          "required": [
+            "enabled"
+          ]
+        },
+        "apps.steam.controls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "settings": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "buttons": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "drag": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "uiScale": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "default": 1
+                }
+              },
               "required": []
             }
           },
@@ -665,6 +721,10 @@
                 "includeWidgets": {
                   "type": "boolean",
                   "default": true
+                },
+                "recoverIcons": {
+                  "type": "boolean",
+                  "default": false
                 }
               },
               "required": []
@@ -789,6 +849,10 @@
                 "size": {
                   "type": "boolean",
                   "default": true
+                },
+                "manualSize": {
+                  "type": "boolean",
+                  "default": false
                 },
                 "maximized": {
                   "type": "boolean",

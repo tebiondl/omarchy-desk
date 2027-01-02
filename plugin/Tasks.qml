@@ -1,4 +1,5 @@
 import QtQuick
+import QtCore
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -61,6 +62,31 @@ BarWidget {
     if (matches("terminal")) return "omarchy-terminal"
     return id
   }
+
+  function taskEntry(key) {
+    // The desktop database may finish loading after the pinned buttons.
+    if (!DesktopEntries.applications.values.length) return null
+    const entry = DesktopEntries.byId(key) || DesktopEntries.heuristicLookup(key)
+    if (entry) return entry
+    // The native LocalSend launcher uses a shorter ID than its GTK window.
+    if (["org.localsend.localsend_app", "localsend_app", "org.localsend.localsend"].includes(key.toLowerCase()))
+      return DesktopEntries.byId("localsend")
+    return null
+  }
+
+  function taskIcon(name) {
+    const themed = Quickshell.iconPath(name, true)
+    if (themed) return themed
+    // The shell's XDG_DATA_DIRS may omit per-user Flatpak exports.
+    if (!/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+){2,}$/.test(name)) return ""
+    for (const size of ["scalable", "128x128", "256x256", "512x512", "64x64", "48x48", "32x32"]) {
+      const path = "flatpak/exports/share/icons/hicolor/" + size + "/apps/" + name
+      const url = StandardPaths.locate(StandardPaths.GenericDataLocation, path + (size === "scalable" ? ".svg" : ".png"))
+      if (url.toString()) return url
+    }
+    return ""
+  }
+
   // Group membership arrives after the initial openwindow notification.
   Timer {
     id: refreshTabs
@@ -179,8 +205,8 @@ BarWidget {
         titlebars.show(tile, id, Safe.plain(tile.entry?.name || id), root.setting("forcedTitles", []).includes(id))
       }
       readonly property bool focused: !!app && app.activated && !task.mini
-      readonly property var entry: (task.key === "omarchy-browser" && root.browserEntry)
-                                   || DesktopEntries.byId(task.key) || DesktopEntries.heuristicLookup(task.key)
+      readonly property string taskKey: task.key
+      readonly property var entry: (taskKey === "omarchy-browser" && root.browserEntry) || root.taskEntry(taskKey)
       readonly property string title: Safe.plain(app?.title || entry?.name || task.key)
       Rectangle {
         anchors.fill: parent
@@ -196,9 +222,9 @@ BarWidget {
         height: width
         sourceSize: Qt.size(width*2,height*2)
         source: {
-          const key = tile.entry?.icon || tile.task.key
-          if (key.startsWith("/")) return "file://" + key
-          return Quickshell.iconPath(key,true) || ""
+          const name = tile.entry?.icon
+          if (name?.startsWith("/")) return Commons.Util.fileUrl(name)
+          return root.taskIcon(name || tile.taskKey)
         }
         opacity: tile.task.mini ? 0.64 : 1
       }

@@ -7,10 +7,11 @@ The test fixture shows both surfaces at once. In everyday use, right-click empty
 ## Windows
 
 - Explicit layouts on individual workspaces win over the floating default. Arrow keys keep directional focus on tiled workspaces. True fullscreen, PiP and pinned windows have their own behavior.
+- On floating workspaces, regular app windows follow the workspace layout from the first frame, even when Omarchy normally tiles them. This includes Chromium and the main Steam client. Steam's friends list, dialogs and games retain their own rules.
 - Click an exposed window to raise it. Hyprland has one native maximized slot per workspace. Desk keeps covered maximized windows at work-area size and transfers the slot when activated. Tools reading the native fullscreen flag may report a covered window as unmaximized.
 - Snap to a side and press Super + Up or Down to select a quarter. Repeat from a quarter to restore free size. Drop a snapped window away from the edge to restore its previous size. Manual resizing clears the old snap on the next placement. Resize grips and magnetic edges are separate features.
 - The taskbar opens pinned launchers, focuses windows and restores minimized windows on click. Middle-click requests a normal close. Shift-click Files or Terminal to launch another window. Live previews fall back to icons when capture is unavailable.
-- Window memory records the primary normal window per app class. Dialogs and independently floated windows are excluded. Position, size and maximization can be switched independently.
+- Window memory records the primary normal window per app class. Dialogs and independently floated windows are excluded. Position, size and maximization can be switched independently. With `size` and `manualSize` enabled, Desk saves the normal size on release after a pointer resize. Maximizing, snapping or opening on a smaller screen preserves that size. With `maximized` enabled, closing the main window updates its maximized state independently. True fullscreen is excluded. Desk keeps up to 256 class names and their geometry in `~/.local/state/omarchy-desk/windows`. Run `./desk disable windows.memory` to stop saving and restoring them.
 
 ## Input
 

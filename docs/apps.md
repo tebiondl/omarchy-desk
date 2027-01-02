@@ -32,9 +32,10 @@ The class match is case-sensitive and literal, including punctuation. A generic 
 | App | Switches | Compatibility and checks |
 | --- | --- | --- |
 | [Terminal](../apps/terminal/manifest.json) | `apps.terminal.tabs` | Foot tested. Rules also recognize Kitty, Alacritty, Ghostty, WezTerm and aliases listed in the manifest. Dedicated TUI IDs stay independent. The + button opens the default terminal. |
-| [Files / Folio](../apps/folio/manifest.json) | `apps.folio.tabs` · `apps.folio.path` | Folder tabs exclude chooser and preview classes. The optional Qt 6 path plugin uses internal QML names from Folio 0.8.7. Requires Qt6Core, Qt6Gui, Qt6Qml, moc, pkg-config and a C++20 compiler. |
+| [Files / Folio](../apps/folio/manifest.json) | `apps.folio.tabs` · `apps.folio.path` · `apps.folio.newText` | Folder tabs exclude chooser and preview classes. The path bar and empty-space menu share a Qt 6 plugin that uses internal QML names from Folio 0.8.7. Requires Qt6Core, Qt6Gui, Qt6Qml, moc, pkg-config and a C++20 compiler. |
 | [ChatGPT](../apps/chatgpt/manifest.json) | `apps.chatgpt.controls` | Linux client with class `chatgpt`. Controls cover the top right 96 × 36 logical pixels. A web app may have a different identity. |
 | [Bambu Studio](../apps/bambu/manifest.json) | `apps.bambu.controls` · `apps.bambu.tooltips` · `apps.bambu.scale` | XWayland header, buttons and tooltip rules. Scaling targets the Flatpak launcher, tested previously with 2.9.2.65. Direct Flatpak launches bypass the helper. |
+| [Steam](../apps/steam/manifest.json) | `apps.steam.controls` | XWayland desktop client with the extra titlebar hidden. Steam UI 11362878 measured on a 150% output. Pointer tests use an isolated X11 client. |
 | [Browser](../apps/browser/manifest.json) | `apps.browser.links` | Taskbar follows the default browser. Optional direct HTTP/HTTPS handling bypasses Omarchy's window focus helper. Keeps unrelated XDG mappings. |
 
 ```sh
@@ -48,9 +49,25 @@ The class match is case-sensitive and literal, including punctuation. A generic 
 
 In a new Files window press **Ctrl + L**, type `terminal` (or your chosen keyword) and press Enter. Clicking blank space after the breadcrumb path selects it. Turn either interaction off via `blankClick` or `terminal`. Use a full path for a folder named like the keyword. Direct `/usr/bin/folio` launches bypass the user launcher. Check both panes and normal search after a Folio update.
 
+Run `./desk enable apps.folio.newText` and press **F5** in Folio 0.8.7. Right-click one folder and select **Create Text Document (.txt)**. Folio creates an empty file inside that folder and adds (2), (3) and so on to avoid overwriting existing files. The action is hidden for files and multiple selections. It uses Python 3 and Folio’s plugin API. Desk installs `manifest.json`, `create.py`, `i18n/en.json` and `i18n/es.json` under `~/.local/share/folio/plugins/desk-new-text/`. Run `./desk disable apps.folio.newText` and press **F5** to remove the action. Your documents stay in place.
+
+To also show **Create Text Document (.txt)** below **New Folder** on empty space, set `./desk set apps.folio.newText.background true` and reopen Folio. In columns view, the file goes into the column you click. This option uses the Qt dependencies above and shares `~/.local/bin/folio`, `~/.local/share/omarchy-desk/apps/folio/settings.json`, `generic/desk-folio-cmd.so` in the same directory and `~/.local/state/omarchy-desk/folio-cmd.json` with the path bar. Both features work independently. Set `background` to `false` and reopen Folio to keep only the folder action.
+
 Bambu scale accepts `auto` or a fixed value 1.00–2.00. Relaunch from the desktop after changing monitors. Auto uses the focused output's usable size, orientation and XWayland scaling, falling back to 1.00. It preserves custom Flatpak overrides.
 
 For ChatGPT or Bambu disable the integration if a new client changes the placement of its buttons. When `windows.titles` and `taskbar` are active, right-click other running apps to hide or show their extra titlebar. App control integrations take precedence. Generic titlebar preferences are stored separately and survive removal.
+
+### Steam
+
+Enable the feature with floating workspaces and per-app titlebars. Choose Steam's own UI scale, which can differ from the monitor scale. A 32-pixel button in the X11 client uses `1`, a 64-pixel button uses `2`.
+
+```sh
+./desk apply --enable windows.floating --enable windows.titles --enable apps.steam.controls --set apps.steam.controls.uiScale=2
+```
+
+Sign out and back in, then hide the extra titlebar from Steam's taskbar menu if needed. Drag the empty space between the menus and account controls. Double-click there to maximize or restore. The main window grows to fit its reported minimum on opening when space allows. Steam handles a normal close request and may stay in the tray. Games, popups and Friends keep their own input. Show the extra titlebar to stop intercepting input, or run `./desk disable apps.steam.controls` and sign back in. The saved titlebar preference is independent.
+
+**En español.** Usa la escala de Steam en `uiScale`. Vuelve a iniciar sesión y oculta la barra adicional desde el menú de Steam en la barra de tareas. Arrastra el espacio libre entre los menús y la cuenta. Con doble clic puedes maximizar o restaurar. Para volver a la barra del sistema, muéstrala desde el mismo menú.
 
 ## Standalone tools from 0.1
 

@@ -20,9 +20,47 @@ jq -e '.bar.position=="top" and .bar.layout.right[0].menuSide=="right"' "$shell"
 jq -e '.bar.layout.right[0].menuMode=="replace"' "$shell"
 ./desk rollback >/dev/null
 jq -e '.bar.layout.right[0].menuMode=="side"' "$shell"
+helper="$tmp/.local/share/omarchy-desk/bin/desk-tray-recover"
+test ! -e "$helper"
+./desk set tray.apps.recoverIcons true >/dev/null
+test -x "$helper"
+# Quickshell may serialize the same settings differently. A Desk update should
+# leave its bytes alone when the requested settings already match.
+jq -cS . "$shell" > "$tmp/formatted"
+cp "$tmp/formatted" "$shell"
+./desk update --json | jq -e '.files | index(".config/omarchy/shell.json") == null'
+cmp "$tmp/formatted" "$shell"
+./desk update --json | jq -e '.changeCount == 0'
+./desk update --json | jq -e '.changeCount == 0'
+XDG_RUNTIME_DIR="$tmp" QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+  dbus-run-session -- python3 tests/tray_recovery.py
+./desk set tray.apps.recoverIcons false >/dev/null
+test ! -e "$helper"
 ./desk disable tray.apps >/dev/null
 cmp "$shell" "$tmp/base"
+./desk apply --enable windows.resize --enable windows.memory --set windows.memory.manualSize=true \
+  --set windows.memory.position=false --json | jq -e '.build==[]'
+grep -Fq '["manualSize"]=true' "$tmp/.config/hypr/desk/options.lua"
+./desk update --json | jq -e '.changeCount==0'
+./desk update --json | jq -e '.changeCount==0'
+./desk apply --disable windows.memory --disable windows.resize >/dev/null
+cmp "$lua" "$tmp/lua"
+./desk enable windows.floating --json | jq -e '.build==[]'
+DESK_TEST_HOME="$tmp" lua tests/floating.lua standalone
+./desk update --json | jq -e '.changeCount == 0'
+./desk disable windows.floating >/dev/null
+cmp "$lua" "$tmp/lua"
+./desk apply --enable windows.floating --enable windows.titles --enable apps.steam.controls \
+  --set apps.steam.controls.uiScale=2 --json | jq -e '.build|length==1'
+grep -Fq '["steamControls"]=true' "$tmp/.config/hypr/desk/options.lua"
+./desk update --json | jq -e '.changeCount==0'
+./desk update --json | jq -e '.changeCount==0'
+./desk disable apps.steam.controls >/dev/null
+grep -Fq '["steamControls"]=false' "$tmp/.config/hypr/desk/options.lua"
+./desk apply --disable windows.titles --disable windows.floating >/dev/null
+cmp "$lua" "$tmp/lua"
 ./desk tabs add 'Example.Test+1' --launcher org.example.Test >/dev/null
+if grep -q 'hypr.desk.before' "$lua"; then exit 1; fi
 grep -Fq 'desk-app-tab' "$tmp/.config/hypr/desk/terminals.lua"
 grep -Fq 'Example\\.Test\\+1' "$tmp/.config/hypr/desk/options.lua"
 cmp "$shell" "$tmp/base"
@@ -30,6 +68,9 @@ cmp "$shell" "$tmp/base"
 ./desk uninstall >/dev/null
 cmp "$lua" "$tmp/lua"
 ./desk install --profile windows >/dev/null
+DESK_TEST_HOME="$tmp" lua tests/floating.lua stacking
+./desk disable windows.floating >/dev/null
+DESK_TEST_HOME="$tmp" lua tests/floating.lua stacking-only
 ./desk doctor
 ./desk update --json | jq -e '.changeCount == 0'
 ./desk uninstall >/dev/null

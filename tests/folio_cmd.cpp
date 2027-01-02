@@ -12,12 +12,63 @@
 class FolioTest : public QGenericPlugin {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QGenericPluginFactoryInterface_iid FILE "test.json")
+    static QQuickItem *visibleText(QQuickItem *item, const QString &text) {
+        if (!item->isVisible())
+            return nullptr;
+        if (item->property("text").toString() == text)
+            return item;
+        for (auto *child : item->childItems())
+            if (auto *found = visibleText(child, text))
+                return found;
+        return nullptr;
+    }
+
+    static bool folderMenu(QQuickWindow *window) {
+        // In columns view the selected folder's contents are one column
+        // to the right of the active directory. Create in the clicked one.
+        window->resize(1150, 760);
+        QTest::qWait(150);
+        auto find = [window](const QString &text) { return visibleText(window->contentItem(), text); };
+        auto center = [](QQuickItem *item) { return item->mapToScene(item->boundingRect().center()).toPoint(); };
+        auto *folder = find("Carpeta");
+        if (!folder)
+            return false;
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, center(folder));
+        QTest::qWait(200);
+        auto *file = find("archivo.txt");
+        if (!file)
+            return false;
+        auto pos = center(file);
+        QTest::mouseClick(window, Qt::RightButton, Qt::NoModifier, pos + QPoint(0, 100));
+        QTest::qWait(100);
+        const QString label = "Crear documento de texto (.txt)";
+        auto *entry = find(label);
+        auto *newFolder = find("Nueva carpeta");
+        if (!entry || !newFolder || center(entry).y() <= center(newFolder).y())
+            return false;
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, center(entry));
+        const QString doc = QDir::homePath() + "/Demo con espacios/Carpeta/Nuevo documento de texto.txt";
+        if (!QTest::qWaitFor([&] { return QFileInfo::exists(doc); }, 2000))
+            return false;
+        QTest::qWait(150);
+        file = find("archivo.txt");
+        if (!file)
+            return false;
+        QTest::mouseClick(window, Qt::RightButton, Qt::NoModifier, center(file));
+        QTest::qWait(100);
+        bool hidden = find("Copiar ruta") && !find(label);
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTest::qWait(100);
+        return hidden;
+    }
 public:
     QObject *create(const QString &, const QString &) override {
         QTimer::singleShot(500, [] {
             auto *window = qobject_cast<QQuickWindow *>(qGuiApp->focusWindow());
             if (!window)
                 return qGuiApp->exit(2);
+            if (!folderMenu(window))
+                return qGuiApp->exit(11);
             auto click = [window](QQuickItem *item, QPointF pos) {
                 QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, item->mapToScene(pos).toPoint());
                 QTest::qWait(100);

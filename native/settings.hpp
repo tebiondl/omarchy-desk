@@ -9,6 +9,9 @@
 #define DESK_CHAT true
 #define DESK_BAMBU true
 #define DESK_BAMBU_DRAG true
+#define DESK_STEAM false
+#define DESK_STEAM_DRAG false
+#define DESK_STEAM_SCALE 1
 #define DESK_DRAG true
 #define DESK_EDGE 12
 #define DESK_CORNER 48

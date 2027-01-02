@@ -10,6 +10,7 @@ assert(not geo.decode("app 0 0 100001 42 0"))
 assert(not geo.decode("app 0 0 10 5 1 trailing"))
 assert(not geo.key("user/path"))
 assert(geo.key("Org.Example.App")=="org.example.app")
+assert(geo.decode("Example App+1 20 30 640 480 0")=="example app+1")
 
 local calls, events, windows, keys = {}, {}, {}, {}
 local function action(name)
@@ -32,9 +33,9 @@ o = {
   rebind=function(key,desc,fn) keys[key]=fn end,
   shell_quote=function(value) return value end
 }
-local function open(addr, regular)
+local function open(addr, regular, class)
   local w = {
-    address=addr, class="Browser", mapped=true, floating=true, fullscreen=0,
+    address=addr, class=class or "Browser", mapped=true, floating=true, fullscreen=0,
     tags={["omarchy-mode-opened"]=regular,["omarchy-floating-workspace"]=true},
     monitor={x=10,y=0,width=1440,height=900,scale=1,reserved={bottom=50}},
     size={x=800,y=450},at={x=80,y=80},workspace={id=1},
@@ -199,3 +200,77 @@ events["window.open"](front)
 flush()
 assert(opening and behind.tags[parked] and front.fullscreen==1)
 print("Rapid switches, restore, fullscreen, grouped tabs, minimization and initial maximize OK")
+
+-- Restart the Lua module between launches. Only its on-disk state survives.
+windows, calls, events = {}, {}, {}
+local press, release = {}, {}
+hl.bind=function(button,callback,opts)
+  assert(opts.non_consuming and opts.transparent and opts.ignore_mods)
+  local bindings=opts.release and release or press
+  bindings[button]=callback
+end
+hl.get_windows=function()
+  local list={}
+  for _,w in pairs(windows) do table.insert(list,w) end
+  return list
+end
+hl.plugin.desk_stack=nil
+hl.dispatch=function(cmd)
+  local a=cmd.args
+  if cmd.name=="resize" then
+    a.window.size={x=a.x,y=a.y}
+  elseif cmd.name=="move" then
+    a.window.at={x=a.x,y=a.y}
+  elseif cmd.name=="fullscreen" then
+    a.window.fullscreen=a.action=="set" and 1 or 0
+  end
+  table.insert(calls,cmd)
+end
+package.loaded["hypr.desk.options"]={remember={manualSize=true,position=false,maximized=true}}
+local function launch(state)
+  dofile("hypr/memory.lua")
+  active=open("0xa",true,"Editor")
+  active.fullscreen=state
+  flush()
+  return active
+end
+local function drag(button,width,height)
+  press[button]()
+  active.size={x=width,y=height}
+  release[button]()
+end
+local w=launch(0)
+assert(w.fullscreen==0)
+drag("mouse:272",1024,650)
+local f=assert(io.open(os.getenv("HOME").."/.local/state/omarchy-desk/windows","r"))
+assert(f:read("*a"):match("editor %d+ %d+ 1024 650 0"))
+f:close()
+active=open("0xb",true,"Editor")
+drag("mouse:272",400,300)
+close(active)
+active=w
+w.fullscreen=1
+w.size={x=1440,y=850}
+close(w)
+w=launch(0)
+assert(w.fullscreen==1 and w.size.x==1024 and w.size.y==650)
+-- A client that starts maximized needs its free size when first restored.
+close(w)
+w=launch(1)
+assert(w.fullscreen==1)
+w.fullscreen=0
+events["window.fullscreen"](w)
+flush()
+assert(w.size.x==1024 and w.size.y==650 and w.fullscreen==0)
+drag("mouse:273",901,620)
+w.size={x=720,y=850} -- snap, then close in the normal state
+close(w)
+w=launch(1)
+assert(w.fullscreen==0 and w.size.x==901 and w.size.y==620)
+w.tags["desk-max-behind"]=true
+w.size={x=1440,y=850}
+close(w)
+w=launch(0)
+assert(w.fullscreen==1 and w.size.x==901 and w.size.y==620)
+close(w)
+print("Manual resize, snap, maximized relaunch and client-requested maximize OK")

@@ -17,11 +17,22 @@ if options.bambuTooltips ~= false then
   })
 end
 
-local function apply(w)
+local function apply(w, opening)
   if not w or not w.mapped then return end
   local hide = hidden[w.class] == true
   if o.has_tag(w, tag) ~= hide then
     hl.dispatch(hl.dsp.window.tag({window=w, tag=(hide and "+" or "-")..tag}))
+  end
+  -- A pending native upgrade must never override the titlebar preference.
+  if opening and hide and options.steamControls and w.xwayland and w.class == "steam"
+      and o.has_tag(w, "omarchy-mode-opened") and o.has_tag(w, "omarchy-floating-workspace")
+      and hl.plugin.desk and hl.plugin.desk.fitSteam then
+    -- Let the workspace finish placement and XWayland publish size hints.
+    local address = w.address
+    hl.timer(function()
+      local current = hl.get_window("address:" .. address)
+      if current and current.mapped and o.has_tag(current, tag) then hl.plugin.desk.fitSteam(current) end
+    end, {type="oneshot", timeout=2})
   end
 end
 
@@ -39,5 +50,5 @@ function o.desk_refresh_titlebars()
 end
 
 o.desk_refresh_titlebars()
-hl.on("window.open", apply)
-hl.on("window.class", apply)
+hl.on("window.open", function(w) apply(w, true) end)
+hl.on("window.class", function(w) apply(w) end)

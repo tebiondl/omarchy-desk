@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Re-register missing session tray icons once after the bar starts."""
+import time
+
+import dbus
+
+WATCHER = "org.kde.StatusNotifierWatcher"
+ITEM = "org.kde.StatusNotifierItem"
+PATH = "/StatusNotifierItem"
+
+
+def recover(bus):
+    # A bar may start on several monitors at once.
+    lock = bus.request_name("org.omarchy.Desk.TrayRecovery", dbus.bus.NAME_FLAG_DO_NOT_QUEUE)
+    if lock != dbus.bus.REQUEST_NAME_REPLY_PRIMARY_OWNER:
+        return
+    for _ in range(10):
+        if bus.name_has_owner(WATCHER):
+            break
+        time.sleep(0.2)
+    else:
+        return
+
+    watcher = bus.get_object(WATCHER, "/StatusNotifierWatcher", introspect=False)
+    entries = watcher.Get(WATCHER, "RegisteredStatusNotifierItems",
+                          dbus_interface=dbus.PROPERTIES_IFACE, timeout=1)
+    # A watcher may store either the service name or its unique bus owner.
+    registered = set()
+    for entry in entries:
+        name, _, path = entry.partition("/")
+        if path and "/" + path != PATH:
+            continue
+        try:
+            registered.add(name if name.startswith(":") else bus.get_name_owner(name))
+        except (ValueError, dbus.DBusException):
+            continue
+
+    for name in bus.list_names():
+        if not name.startswith(ITEM + "-"):
+            continue
+        try:
+            owner = bus.get_name_owner(name)
+            if owner in registered:
+                continue
+            item = bus.get_object(owner, PATH, introspect=False)
+            status = item.Get(ITEM, "Status", dbus_interface=dbus.PROPERTIES_IFACE, timeout=0.5)
+            if status in ("Active", "NeedsAttention") and bus.get_name_owner(name) == owner:
+                watcher.RegisterStatusNotifierItem(name, dbus_interface=WATCHER, timeout=1)
+                registered.add(owner)
+        except dbus.DBusException:
+            # A single exiting or unresponsive application must not block others.
+            continue
+
+
+if __name__ == "__main__":
+    recover(dbus.SessionBus())

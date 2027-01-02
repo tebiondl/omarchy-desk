@@ -12,6 +12,22 @@ int main() {
     static_assert(hit(64, 0) == Button::close && hit(95.99, 35.99) == Button::close);
     static_assert(hit(-1, 18) == Button::none && hit(96, 18) == Button::none);
     static_assert(hit(80, 36) == Button::none && hit(80, -1) == Button::none);
+    using desk::caption::steamHit;
+    // Steam's 2x desktop UI on a 150% output. Test both icons and the
+    // adjacent menu, profile, Big Picture and navigation regions.
+    static_assert(steamHit(1118,21,1140,1.5,2)==Button::close);
+    static_assert(steamHit(1075,21,1140,1.5,2)==Button::maximize);
+    static_assert(steamHit(1033,21,1140,1.5,2)==Button::minimize);
+    static_assert(steamHit(430,21,1140,1.5,2)==Button::drag);
+    static_assert(steamHit(310,21,1140,1.5,2)==Button::none);
+    static_assert(steamHit(800,21,1140,1.5,2)==Button::none);
+    static_assert(steamHit(980,21,1140,1.5,2)==Button::none);
+    static_assert(steamHit(430,45,1140,1.5,2)==Button::none);
+    static_assert(steamHit(820,16,820,1,1)==Button::none);
+    static_assert(steamHit(804,16,820,1,1)==Button::close);
+    static_assert(steamHit(772,16,820,1,1)==Button::maximize);
+    static_assert(steamHit(740,16,820,1,1)==Button::minimize);
+    static_assert(steamHit(740,32,820,1,1)==Button::none);
     using desk::caption::bambuHit;
     // 150% XWayland output with Bambu's single- and double-scale GTK layouts.
     static_assert(bambuHit(809,10,820,1.5,1064,686)==Button::close);

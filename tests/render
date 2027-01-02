@@ -14,7 +14,19 @@ trap cleanup EXIT
 mkdir -p build "$tmp/config" "$tmp/.local/state/omarchy/current/theme"
 unset WAYLAND_DISPLAY DISPLAY SWAYSOCK HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS XDG_STATE_HOME XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
 export XDG_RUNTIME_DIR="$tmp" HOME="$tmp" WLR_BACKENDS=headless WLR_RENDERER=pixman
+export XDG_DATA_DIRS=/usr/local/share:/usr/share
 export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software OMARCHY_PATH=/usr/share/omarchy
+# A window ID different from its launcher, with an icon outside Qt's search path.
+icons="$tmp/.local/share/flatpak/exports/share/icons/hicolor/scalable/apps"
+mkdir -p "$tmp/.local/share/applications" "$icons"
+cat > "$tmp/.local/share/applications/localsend.desktop" <<'ENTRY'
+[Desktop Entry]
+Type=Application
+Name=LocalSend
+Exec=true
+Icon=org.example.DeskIcon
+ENTRY
+echo '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="15"/></svg>' > "$icons/org.example.DeskIcon.svg"
 for directory in "$OMARCHY_PATH"/shell/*; do
   [[ $(basename "$directory") == shell.qml ]] || ln -s "$directory" "$tmp/config/"
 done
@@ -43,7 +55,7 @@ cp tests/preview.qml "$tmp/config/shell.qml"
 quickshell -p "$tmp/config" --no-color >"$tmp/shell.log" 2>&1 &
 qs_pid=$!
 sleep 2
-if ! kill -0 "$qs_pid" || grep -E '(ERROR|WARN).*([Dd]esk/|shell.qml)' "$tmp/shell.log"; then
+if ! kill -0 "$qs_pid" || ! grep -q TASK_ICON_READY "$tmp/shell.log" || grep -E '(ERROR|WARN).*([Dd]esk/|shell.qml)' "$tmp/shell.log"; then
   tail -40 "$tmp/shell.log"
   exit 1
 fi

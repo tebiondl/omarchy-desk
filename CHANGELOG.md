@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Adds `windows.memory.manualSize` to remember a floating window’s last manual size across snaps, maximization and relaunches. Closing the app still records whether to open maximized.
+
+- Adds an optional Folio action to create a .txt file by right-clicking a folder or, with `apps.folio.newText.background`, empty space inside it.
+
+- Adds optional Steam controls, header dragging and minimum opening size for the floating XWayland client.
+
+- Fixes Steam and Chromium opening tiled on floating workspaces and causing the previous maximized window to lose its size.
+
+- Adds optional recovery of missing tray icons such as Proton VPN when the bar restarts with `tray.apps.recoverIcons` enabled.
+
+- Fixes taskbar icons for LocalSend and user-installed Flatpaks such as Bambu Studio when the shell cannot find their icons in the current theme.
+
 ## 0.2.0-beta.1
 
 - Adds 29 selectable features, Windows, Classic and Minimal profiles, an interactive picker and a JSON interface for agents.

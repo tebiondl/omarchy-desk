@@ -12,6 +12,20 @@ constexpr Button hit(double x, double y) {
     return x < 32 ? Button::minimize : x < 64 ? Button::maximize : Button::close;
 }
 
+// Steam draws three 32px cells in CSS coordinates. The desktop UI zoom
+// and the XWayland surface scale are independent, including on HiDPI.
+constexpr Button steamHit(double x, double y, double windowWidth, double surfaceScale, double uiScale) {
+    if (surfaceScale <= 0 || uiScale <= 0 || x < 0 || x >= windowWidth) return Button::none;
+    const double factor = surfaceScale / uiScale;
+    const double right = (windowWidth - x) * factor;
+    if (y * factor < 0 || y * factor >= 32) return Button::none;
+    if (right <= 96) return hit(96 - right, y * factor);
+    // Reserve the menus on the left and the account, notifications, Big
+    // Picture and navigation controls on the right and below.
+    if (x * factor >= 280 && right >= 400 && y * factor >= 3) return Button::drag;
+    return Button::none;
+}
+
 // Bambu Studio's GTK header uses three 30-unit cells inset two units
 // from the right. XWayland reports the GTK minimum size in device pixels.
 constexpr Button bambuHit(double x, double y, double windowWidth, double surfaceScale,

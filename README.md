@@ -2,7 +2,7 @@
 
 **Familiar Windows workflows, with the freedom to keep your Linux desktop yours.**
 
-[Español](docs/README.es.md) · [Install](#get-started) · [All 29 features](docs/features.md) · [App compatibility](docs/apps.md) · [For agents](AGENTS.md) · [Releases](https://github.com/tebiondl/omarchy-desk/releases)
+[Español](docs/README.es.md) · [Install](#get-started) · [All features](docs/features.md) · [App compatibility](docs/apps.md) · [For agents](AGENTS.md) · [Releases](https://github.com/tebiondl/omarchy-desk/releases)
 
 Drag a window to an edge, click its taskbar button to minimize it, or open a second folder as a tab. Keep tiling on the workspaces where you like it. You can also take just one feature, such as the background apps menu, and leave the rest of Omarchy alone.
 
@@ -55,6 +55,8 @@ The same operation in a terminal works on its own.
 
 The tray shows active, visible tray icons. Right-click its arrow for settings. Choose a side or replace the list with a menu and a Back button. Desk tries the opposite side if space is tight.
 
+If Proton VPN or another app loses its icon when the bar restarts, run `./desk set tray.apps.recoverIcons true` with the tray enabled. This optional [startup check](tray/README.md) requires `python-dbus`. Set it to `false` to turn it off.
+
 | Left | Right | Replace |
 | --- | --- | --- |
 | ![Left](docs/images/left.png) | ![Right](docs/images/right.png) | ![Replace](docs/images/replace.png) |
@@ -78,6 +80,20 @@ Open two separate floating windows with the same class. Drag a tab sideways to r
 ```
 
 Replace the example class with an exact one from `tabs list`. The optional launcher is a desktop entry ID for the **+** button. Apps that reuse one window may need their own New Window action. [Examples, exclusions and personal variants](docs/apps.md).
+
+Run `./desk apply --enable apps.folio.newText --set apps.folio.newText.background=true` and reopen Folio. Right-click a folder or empty space inside one and choose **Create Text Document (.txt)**.
+
+With Steam’s extra titlebar hidden, the optional [Steam controls](docs/apps.md#steam) let you drag the empty middle of the header, double-click to maximize and use the three corner buttons.
+
+## Remember window sizes
+
+On a floating workspace, drag the outside edge or a corner of a restored window. **Super + right-drag** also works from inside the window. To remember the last manual size and whether the app closed maximized, use this command.
+
+```sh
+./desk apply --enable windows.resize --enable windows.memory --set windows.memory.manualSize=true --set windows.memory.position=false --set windows.memory.maximized=true --set windows.memory.size=true
+```
+
+The next launch restores the main window. If it opens maximized, restore it to get the saved size. Set `windows.memory.manualSize` to `false` to return to saving the size on close. [Details and exclusions](docs/desktop.md#windows)
 
 ## Everyday controls
 

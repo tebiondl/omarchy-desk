@@ -1,0 +1,13 @@
+{
+  "folio": 1,
+  "requires": ["python3"],
+  "actions": [
+    {
+      "id": "new-text",
+      "label": "Create Text Document (.txt)",
+      "types": ["inode/directory"],
+      "single": true,
+      "command": ["./create.py"]
+    }
+  ]
+}

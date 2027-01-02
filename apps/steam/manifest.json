@@ -1,0 +1,8 @@
+{
+  "id": "desk/steam",
+  "version": 1,
+  "author": "Omarchy Desk contributors",
+  "classes": ["steam"],
+  "compatibility": "Steam desktop UI 11362878 on XWayland, main window only. Excludes games and secondary windows.",
+  "features": ["apps.steam.controls"]
+}

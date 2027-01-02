@@ -9,6 +9,7 @@
   "compatibility": "Folio 0.8.7, Qt 6",
   "features": [
     "apps.folio.tabs",
-    "apps.folio.path"
+    "apps.folio.path",
+    "apps.folio.newText"
   ]
 }

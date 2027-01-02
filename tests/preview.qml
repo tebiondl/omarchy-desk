@@ -40,6 +40,13 @@ ShellRoot {
     function showTooltip(tile, label) {}
   }
   Translations { id: labels; directory: Qt.resolvedUrl("Desk/i18n") }
+  Image {
+    visible: false
+    readonly property var entry: tasks.taskEntry("org.localsend.localsend_app")
+    source: entry ? tasks.taskIcon(entry.icon) : ""
+    onStatusChanged: if (status === Image.Ready && source.toString().endsWith("/org.example.DeskIcon.svg"))
+      console.log("TASK_ICON_READY")
+  }
   PanelWindow {
     anchors { left: true; right: true; top: true; bottom: true }
     WlrLayershell.layer: WlrLayer.Background

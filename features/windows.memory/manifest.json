@@ -16,6 +16,10 @@
       "type": "boolean",
       "default": true
     },
+    "manualSize": {
+      "type": "boolean",
+      "default": false
+    },
     "maximized": {
       "type": "boolean",
       "default": true

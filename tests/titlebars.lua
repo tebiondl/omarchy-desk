@@ -43,3 +43,41 @@ rules, o.desk_refresh_titlebars = {}, nil
 package.loaded["hypr.desk.options"] = {bambuTooltips=false}
 dofile("hypr/titlebars.lua")
 assert(not rules["desk-bambu-tooltip"] and rules["desk-hide-titlebar"])
+
+-- Only the opted-in Steam main window should use Desk's native controls.
+rules, o.desk_refresh_titlebars = {}, nil
+package.loaded["hypr.desk.options"] = {steamControls=true}
+local main = {class="steam", mapped=true, xwayland=true, address="0x1", opened=true}
+local friends = {class="steam", mapped=true, xwayland=true}
+windows = {main,friends}
+o.has_tag=function(w, tag)
+  if tag == "omarchy-mode-opened" then return w.opened == true end
+  return tag == "omarchy-floating-workspace" or w.tag == tag
+end
+write("steam\n")
+hl.plugin.desk={}
+dofile("hypr/titlebars.lua")
+assert(main.tag and friends.tag) -- the saved choice also works with the old plugin
+write("")
+o.desk_refresh_titlebars()
+assert(not main.tag and not friends.tag)
+write("steam\n")
+o.desk_refresh_titlebars()
+assert(main.tag and friends.tag)
+hl.plugin.desk=nil
+main.tag=nil
+handlers["window.open"](main)
+assert(main.tag)
+hl.plugin.desk={}
+local fitted
+hl.plugin.desk.fitSteam=function(w) fitted=w end
+hl.get_window=function(address) assert(address=="address:0x1"); return main end
+hl.timer=function(callback) callback() end
+handlers["window.open"](friends)
+assert(not fitted)
+handlers["window.open"](main)
+assert(main.tag and fitted==main)
+write("")
+o.desk_refresh_titlebars()
+assert(not main.tag and not friends.tag)
+print("Steam titlebar toggle with missing, old and current native controls OK")

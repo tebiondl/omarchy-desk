@@ -33,6 +33,21 @@ class CatalogTests(unittest.TestCase):
             self.assertNotIn("new", resolve(data)["features"])
             self.assertEqual(profile("windows")["features"]["taskbar"]["settings"]["previewDelay"], 2000)
 
+    def test_existing_memory_keeps_close_behavior(self):
+        data = {"schemaVersion": 1, "features": {"windows.memory": {"enabled": True, "settings": {"position": False}}}}
+        toggle(data, "windows.resize", True)
+        memory = resolve(data)["features"]["windows.memory"]["settings"]
+        self.assertFalse(memory["manualSize"])
+        self.assertFalse(memory["position"])
+        self.assertTrue(memory["maximized"])
+
+    def test_existing_tray_stays_opted_out(self):
+        data = {"schemaVersion": 1, "features": {"tray.apps": {"enabled": True, "settings": {"menuSide": "left"}}}}
+        toggle(data, "windows.focus", True)
+        tray = resolve(data)["features"]["tray.apps"]["settings"]
+        self.assertFalse(tray["recoverIcons"])
+        self.assertEqual(tray["menuSide"], "left")
+
     def test_plan_and_rollback(self):
         plan = self.cli("plan", "--profile", "minimal")
         self.assertFalse(any(self.home.iterdir()))
@@ -43,6 +58,42 @@ class CatalogTests(unittest.TestCase):
         self.assertFalse(self.cli("status")["config"]["features"]["tray.apps"]["enabled"])
         self.cli("rollback")
         self.assertEqual(self.cli("status")["config"], profile("minimal"))
+
+    def test_folio_new_text(self):
+        key = "apps.folio.newText"
+        plugin = self.home / ".local/share/folio/plugins/desk-new-text"
+        self.cli("install", "--profile", "minimal")
+        self.cli("set", "tray.apps.menuSide", "right")
+        self.assertFalse(plugin.exists())
+        plan = self.cli("plan", "--enable", key)
+        self.assertEqual(plan["enabled"], [key])
+        self.assertEqual(plan["build"], [])
+        self.cli("apply", "--enable", key, "--plan-id", plan["planId"])
+        for _ in range(2):
+            self.assertEqual(self.cli("update")["changeCount"], 0)
+        action, = json.loads((plugin / "manifest.json").read_text())["actions"]
+        self.assertTrue(action["single"])
+        self.assertEqual(action["types"], ["inode/directory"])
+
+        def run(*paths):
+            result = subprocess.check_output([*action["command"], *paths], cwd=plugin,
+                                             env=dict(self.env, FOLIO_LANGUAGE="es-MX"))
+            return json.loads(result)
+
+        folder = self.home / "Carpeta con espacios"
+        folder.mkdir()
+        doc = folder / "Nuevo documento de texto.txt"
+        self.assertIn("notice", run(folder))
+        self.assertEqual(doc.read_bytes(), b"")
+        doc.write_text("original")
+        self.assertIn("error", run(doc))
+        self.assertIn("error", run(folder, folder))
+        self.assertIn("notice", run(folder))
+        self.assertEqual((folder / "Nuevo documento de texto (2).txt").read_bytes(), b"")
+        self.cli("disable", key)
+        self.assertFalse((plugin / "manifest.json").exists())
+        self.assertFalse((plugin / "create.py").exists())
+        self.assertEqual(doc.read_text(), "original")
 
     def test_edited_rollback_refused(self):
         self.cli("install", "--profile", "minimal")
@@ -74,6 +125,24 @@ class CatalogTests(unittest.TestCase):
         self.cli("set", "tray.apps.typo", "true", ok=False)
         self.assertFalse(any(self.home.iterdir()))
 
+    def test_steam_controls_are_opt_in(self):
+        data = profile("windows")
+        toggle(data, "input.touchpad", True)
+        def enabled():
+            return {k: v["settings"] for k, v in resolve(data)["features"].items() if v["enabled"]}
+        self.assertIn("DESK_STEAM false", runtime.header(enabled()))
+        toggle(data, "apps.steam.controls", True)
+        setting(data, "apps.steam.controls.uiScale", "2")
+        setting(data, "apps.steam.controls.drag", "false")
+        header = runtime.header(enabled())
+        self.assertIn("DESK_STEAM true", header)
+        self.assertIn("DESK_STEAM_DRAG false", header)
+        self.assertIn("DESK_STEAM_SCALE 2", header)
+        with self.assertRaises(ValueError):
+            setting(data, "apps.steam.controls.uiScale", "0")
+        toggle(data, "apps.steam.controls", False)
+        self.assertIn("DESK_STEAM false", runtime.header(enabled()))
+
     def test_native_data(self):
         data = profile("minimal")
         toggle(data, "tabs", True)
@@ -99,7 +168,7 @@ class CatalogTests(unittest.TestCase):
                 data = json.loads(block)
                 if "schemaVersion" in data:
                     resolve(data)
-        for folder in ("tray", "plugin"):
+        for folder in ("tray", "plugin", "features/apps.folio.newText/plugin"):
             langs = [json.loads(p.read_text()) for p in (Path(folder) / "i18n").glob("*.json")]
             self.assertGreaterEqual(len(langs), 2)
             self.assertTrue(all(set(lang) == set(langs[0]) for lang in langs))
@@ -118,6 +187,7 @@ class CatalogTests(unittest.TestCase):
         opt.write_text("return {terminalTabs=true, memory=false, shortcuts=false}")
         data = current(d, {"files": { "legacy": "1" }})
         self.assertFalse(data["features"]["apps.folio.tabs"]["enabled"])
+        self.assertNotIn("apps.folio.newText", data["features"])
         self.assertFalse(data["features"]["apps.bambu.tooltips"]["enabled"])
         self.assertTrue(data["features"]["apps.terminal.tabs"]["enabled"])
         self.assertFalse(data["features"]["windows.snap"]["settings"]["keyboard"])

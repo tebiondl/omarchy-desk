@@ -5,9 +5,15 @@
 +import Quickshell.Hyprland
  import QtQuick
  import QtQuick.Controls
-@@ -15,7 +16,28 @@
+@@ -15,7 +16,34 @@
    property bool expanded: false
    property bool managePopupOpen: false
++  // Give apps time to register themselves before checking for missing icons.
++  Timer {
++    interval: 1000
++    running: root.setting("recoverIcons", false) === true
++    onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/share/omarchy-desk/bin/desk-tray-recover"])
++  }
 +  property bool appsMode: false
 +  property bool replaceMenu: false
 +  property bool onLeft: false
@@ -34,7 +40,7 @@
 +  }
    readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
    readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
-@@ -40,10 +62,11 @@
+@@ -40,10 +68,11 @@
    readonly property int sectionCount: bar && bar.layoutConfig && Array.isArray(bar.layoutConfig.tray) ? bar.layoutConfig.tray.length : 0
    readonly property real sectionExtent: sectionHost ? (vertical ? sectionHost.implicitHeight : sectionHost.implicitWidth) : 0
 -  readonly property bool hasDrawer: allItems.length > 0 || sectionCount > 0 || barDragging
@@ -48,13 +54,13 @@
 +    || barDragging || (!!bar && bar.traySectionPopoutOpen === true)
    // The mark under the bar sits under the icon whose menu is open.
    readonly property Item openPanelIndicatorItem: trayMenuOpen ? activeTrayAnchor : null
-@@ -166,4 +189,5 @@
+@@ -166,4 +195,5 @@
      // otherwise get torn down.
      resetTrayMenu()
 +    if (anchorItem === root) selectPosition()
      activeTrayItem = item
      activeTrayAnchor = anchorItem
-@@ -210,5 +234,6 @@
+@@ -210,5 +240,6 @@
        var item = values[i]
        if (item.status === Status.Passive) continue
 -      if (ownedByOmarchy(item)) continue
@@ -62,7 +68,7 @@
 +      if (ownedByOmarchy(item) && (category === "drawer" || root.vertical || !root.setting("includeWidgets",true))) continue
        if (category === "all") {
          result.push(item)
-@@ -314,8 +339,4 @@
+@@ -314,8 +345,4 @@
          visible: root.hasDrawer
  
 -        HoverHandler {
@@ -71,7 +77,7 @@
 -
          BarIconButton {
            id: expandIcon
-@@ -324,7 +345,14 @@
+@@ -324,7 +351,14 @@
            height: implicitHeight
            x: root.fixedAtStart ? root.revealExtent : 0
 -          text: root.fixedAtStart ? "\uf054" : "\uf053"
@@ -88,13 +94,13 @@
 +            root.managePopupOpen = show
            }
          }
-@@ -417,4 +445,5 @@
+@@ -417,4 +451,5 @@
            textRotation: 90
            onPressed: function(button) {
 +            root.appsMode = false
              if (button === Qt.LeftButton || button === Qt.RightButton) root.managePopupOpen = !root.managePopupOpen
            }
-@@ -476,14 +505,36 @@
+@@ -476,14 +511,36 @@
    }
  
 +  // The focus grab includes the bar so its buttons still receive clicks.
@@ -135,7 +141,7 @@
 +      manageHeader.implicitHeight + (root.listedItems.length > 0 ? manageColumn.spacing + manageListColumn.implicitHeight : 0),
        Style.space(420)
      )
-@@ -500,5 +551,7 @@
+@@ -500,5 +557,7 @@
  
          Text {
 -          text: Commons.I18n.t("tray.title")
@@ -144,13 +150,13 @@
 +          wrapMode: Text.WordWrap
            textFormat: Text.PlainText
            color: root.foreground
-@@ -509,4 +562,5 @@
+@@ -509,4 +568,5 @@
  
          Text {
 +          visible: !root.appsMode
            text: Commons.I18n.t("tray.help")
            textFormat: Text.PlainText
-@@ -519,6 +573,8 @@
+@@ -519,6 +579,8 @@
  
          Text {
 -          visible: root.allItems.length === 0
@@ -161,21 +167,21 @@
 +          wrapMode: Text.WordWrap
            textFormat: Text.PlainText
            color: Qt.darker(root.foreground, 1.5)
-@@ -531,5 +587,5 @@
+@@ -531,5 +593,5 @@
        Flickable {
          id: manageFlick
 -        visible: root.allItems.length > 0
 +        visible: root.listedItems.length > 0
          width: manageColumn.width
          height: Math.max(0, manageColumn.height - manageHeader.height - manageColumn.spacing)
-@@ -557,5 +613,5 @@
+@@ -557,5 +619,5 @@
  
            Repeater {
 -            model: root.allItems
 +            model: root.listedItems
              delegate: Item {
                id: rowRoot
-@@ -578,10 +634,18 @@
+@@ -578,10 +640,18 @@
                readonly property bool isHidden: root.hiddenIds.indexOf(itemId) !== -1
  
 +              Rectangle {
@@ -196,7 +202,7 @@
 +                height: width
                  icon: rowRoot.modelData.icon
                }
-@@ -592,10 +656,10 @@
+@@ -592,10 +662,10 @@
                  anchors.left: rowIcon.right
                  anchors.leftMargin: Style.space(10)
 -                anchors.right: rowHideBtn.left
@@ -209,19 +215,19 @@
 +                font.pixelSize: root.appsMode ? Style.font.body : Style.font.bodySmall
                  elide: Text.ElideRight
                }
-@@ -603,4 +667,5 @@
+@@ -603,4 +673,5 @@
                Button {
                  id: rowPinBtn
 +                visible: !root.appsMode
                  anchors.verticalCenter: parent.verticalCenter
                  anchors.right: parent.right
-@@ -617,4 +682,5 @@
+@@ -617,4 +688,5 @@
                Button {
                  id: rowHideBtn
 +                visible: !root.appsMode
                  anchors.verticalCenter: parent.verticalCenter
                  anchors.right: rowPinBtn.left
-@@ -629,4 +695,41 @@
+@@ -629,4 +701,41 @@
                  onClicked: root.toggleHide(rowRoot.itemId)
                }
 +
@@ -263,7 +269,7 @@
 +              }
              }
            }
-@@ -643,7 +746,24 @@
+@@ -643,7 +752,24 @@
    PopupCard {
      id: trayMenuPopup
 +    // Both cards anchor to the bar. Only the list registers as its popout.
@@ -289,21 +295,21 @@
 +    }
      open: root.trayMenuOpen
      // The card fades out over 140ms (visible stays true for that whole time --
-@@ -674,5 +794,5 @@
+@@ -674,5 +800,5 @@
        Column {
          id: menuHeader
 -        visible: root.submenuDepth > 0
 +        visible: root.submenuDepth > 0 || root.replacing
          width: trayMenuLayout.width
          spacing: 0
-@@ -709,5 +829,5 @@
+@@ -709,5 +835,5 @@
              anchors.right: parent.right
              anchors.rightMargin: Style.space(10)
 -            text: root.currentTitle
 +            text: root.submenuDepth ? root.currentTitle : strings.t("back")
              color: root.foreground
              font.family: root.fontFamily
-@@ -726,5 +846,6 @@
+@@ -726,5 +852,6 @@
                // the top (same ordering as the row delegate below).
                trayMenuFlick.contentY = 0
 -              root.leaveSubmenu()
@@ -311,7 +317,7 @@
 +              else root.trayMenuOpen = false
              }
            }
-@@ -884,5 +1005,6 @@
+@@ -884,5 +1011,6 @@
                    } else {
                      menuRow.modelData.triggered()
 -                    root.close()

@@ -31,7 +31,7 @@ def options(a, native):
     for app in ("bambu", "chatgpt"):
         if f"apps.{app}.controls" in a:
             forced[APPS["desk/" + app]["classes"][0]] = True
-    opts = dict(native=native, stacking="windows.stacking" in a,
+    opts = dict(native=native, stacking="windows.stacking" in a, floating="windows.floating" in a,
                 squareCorners=a.get("windows.stacking", {}).get("squareCorners", False),
                 memory="windows.memory" in a, remember=a.get("windows.memory", {}),
                 grab=a.get("windows.resize", {}).get("grab", False),
@@ -40,6 +40,7 @@ def options(a, native):
                 shortcuts=snap.get("keyboard", False), desktopKeys="input.shortcuts" in a,
                 keys=a.get("input.shortcuts", {}), minimize=native or "taskbar" in a,
                 titles=bool(forced) or "windows.titles" in a or "apps.bambu.tooltips" in a,
+                steamControls="apps.steam.controls" in a,
                 forcedTitles=forced, readHidden="windows.titles" in a, bambuTooltips="apps.bambu.tooltips" in a,
                 terminalTabs="apps.terminal.tabs" in a, fileTabs="apps.folio.tabs" in a,
                 terminalPattern=pattern("terminal"), filePattern=pattern("folio"),
@@ -55,9 +56,12 @@ def header(a):
     t = a.get("tabs", {})
     s = a.get("windows.snap", {})
     b = a.get("apps.bambu.controls", {})
+    steam = a.get("apps.steam.controls", {})
     flags = dict(TABS=bool(t.get("classes") or "apps.terminal.tabs" in a or "apps.folio.tabs" in a),
                  STACK="windows.stacking" in a, CHAT=a.get("apps.chatgpt.controls", {}).get("buttons", False),
                  BAMBU=b.get("buttons", False), BAMBU_DRAG=b.get("drag", False),
+                 STEAM=steam.get("buttons", False), STEAM_DRAG=steam.get("drag", False),
+                 STEAM_SCALE=steam.get("uiScale", 1),
                  DRAG=s.get("drag", False), EDGE=s.get("edge", 12), CORNER=s.get("corner", 48),
                  TOP=s.get("topMaximize", True), QUARTERS=s.get("quarters", True),
                  DISTANCE=t.get("detachDistance", 20), DETACH=t.get("detach", True),

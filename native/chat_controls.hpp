@@ -27,14 +27,42 @@ inline bool bambu(const PHLWINDOW& w) {
     return w->backend().isX11() && w->metadata().appID() == "BambuStudio";
 }
 
+inline bool steam(const PHLWINDOW& w) {
+    return (DESK_STEAM || DESK_STEAM_DRAG) && w->backend().isX11() && w->metadata().appID() == "steam" &&
+        w->m_ruleApplicator->m_tagKeeper.isTagged("omarchy-mode-opened") &&
+        !(w->m_state & Desktop::View::WINDOW_STATE_PINNED) && !w->backend().parent();
+}
+
 inline bool eligible(const PHLWINDOW& w) {
     if (!w || !w->mapped() || !w->isFloating() || w->isHidden() || w->onSpecialWorkspace() ||
-        !w->m_ruleApplicator || (!(DESK_CHAT && w->metadata().appID() == "chatgpt") && !((DESK_BAMBU || DESK_BAMBU_DRAG) && bambu(w)))) return false;
+        !w->m_ruleApplicator) return false;
+    if (!(DESK_CHAT && w->metadata().appID() == "chatgpt") &&
+        !((DESK_BAMBU || DESK_BAMBU_DRAG) && bambu(w)) && !steam(w)) return false;
     const auto& tags = w->m_ruleApplicator->m_tagKeeper;
     const auto traits = w->backend().traits();
     return tags.isTagged("desk-hide-titlebar") && tags.isTagged("omarchy-floating-workspace") &&
         !tags.isTagged("pip") && !traits.modal && !traits.transient && !traits.overrideRedirect &&
         Fullscreen::controller()->getFullscreenModes(w).internal != Fullscreen::FSMODE_FULLSCREEN;
+}
+
+// The workspace's opening size can be smaller than Steam's minimum. The
+// client then clips the right edge of its header. Leave later resizes alone.
+inline void fitSteam(PHLWINDOW w) {
+    if (!eligible(w) || !steam(w) || Fullscreen::controller()->isFullscreen(w)) return;
+    const auto target = w->layoutTarget();
+    if (!target || !target->space()) return;
+    const auto hints = w->backend().geometryHints(Desktop::View::eBackendState::BACKEND_STATE_CURRENT);
+    if (!hints.minSize) return;
+    const auto area = target->space()->workArea(true);
+    const auto box = target->position();
+    if (area.empty() || box.empty()) return;
+    const Vector2D size{std::min(area.w, std::max(box.w, hints.minSize->x)),
+                        std::min(area.h, std::max(box.h, hints.minSize->y))};
+    if (size == box.size()) return;
+    const auto origin = box.middle() - size / 2;
+    const Vector2D pos{std::clamp(origin.x, area.x, area.x + (area.w - size.x)),
+                       std::clamp(origin.y, area.y, area.y + (area.h - size.y))};
+    g_layoutManager->setTargetGeom(CBox{pos.round(), size}, target);
 }
 
 inline CBox bounds(const PHLWINDOW& w) {
@@ -49,6 +77,13 @@ inline Selection at(Vector2D p) {
     const auto w = Desktop::viewState()->hitTest().windowAt(p, Desktop::View::ALLOW_FLOATING |
         Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS);
     if (!eligible(w) || w->backend().traits().hasModalChild || w->hasPopupAt(p)) return {};
+    if (steam(w)) {
+        const auto box = w->getWindowMainSurfaceBox();
+        if (!box.containsPoint(p)) return {};
+        const auto action = steamHit(p.x-box.x, p.y-box.y, box.w, w->backend().surfaceScale(), DESK_STEAM_SCALE);
+        if (action == Button::drag ? !DESK_STEAM_DRAG : !DESK_STEAM) return {};
+        return action == Button::none ? Selection{} : Selection{w,action};
+    }
     if (bambu(w)) {
         const auto box = w->getWindowMainSurfaceBox();
         const double scale = w->backend().surfaceScale();
@@ -78,7 +113,7 @@ inline void draw(Event::SRenderStageEvent e) {
     if (e.stage != RENDER_POST_WINDOW || !e.context || !e.monitor) return;
     auto& ctx = e.context->get();
     const auto w = ctx.m_data.currentWindow.lock();
-    if (!eligible(w) || bambu(w)) return; // Bambu paints its own icons and hover states.
+    if (!eligible(w) || bambu(w) || steam(w)) return; // Only ChatGPT needs replacement artwork.
     auto box = bounds(w);
     if (box.empty()) return;
     const auto presentation = w->presentation().renderPresentation();
@@ -108,24 +143,51 @@ inline void draw(Event::SRenderStageEvent e) {
     g_pHyprRenderer->addPassElement(ctx, makeUnique<CTexPassElement>(data));
 }
 
-inline void start() {
+inline int fitSteamWindow(lua_State* L) {
+    const auto w = static_cast<PHLWINDOWREF*>(luaL_checkudata(L, 1, "HL.Window"))->lock();
+    fitSteam(w);
+    return 0;
+}
+
+inline void beginMove(const PHLWINDOW& w, Vector2D pointer) {
+    // Starting a move while maximized places the restored window's centre
+    // at the cursor. Keep the grabbed part of Steam's header under it.
+    if (steam(w) && Fullscreen::controller()->isFullscreen(w, Fullscreen::FSMODE_MAXIMIZED)) {
+        const auto full = w->getWindowMainSurfaceBox();
+        if (full.empty()) return;
+        (void)Config::Actions::fullscreenWindow(Fullscreen::FSMODE_MAXIMIZED, false, w);
+        if (!eligible(w) || Fullscreen::controller()->isFullscreen(w) || !w->layoutTarget() ||
+            !w->layoutTarget()->space()) return;
+        const auto target = w->layoutTarget();
+        const auto size = target->position().size();
+        const Vector2D grab{(down.x - full.x) * size.x / full.w, down.y - full.y};
+        target->setPositionGlobal(CBox{(pointer - grab).round(), size});
+        target->warpPositionSize();
+    }
+    g_layoutManager->dragController()->dragBegin(w->layoutTarget(), MBIND_MOVE);
+}
+
+inline void start(HANDLE handle) {
+    if ((DESK_STEAM || DESK_STEAM_DRAG) &&
+        !HyprlandAPI::addLuaFunction(handle, "desk", "fitSteam", fitSteamWindow))
+        throw std::runtime_error("Failed to register hl.plugin.desk.fitSteam");
     auto& events = Event::bus()->m_events;
-    render = events.render.stage.listen(draw);
+    if (DESK_CHAT) render = events.render.stage.listen(draw);
     motion = events.input.mouse.move.listen([](Vector2D p, Event::SCallbackInfo& info) {
-        // Consume the GTK press and start a compositor drag like the tab strip.
+        // Consume the client press and start a compositor drag like the tab strip.
         // Leave the release to Hyprland once it owns the move.
         if (pressed.button == Button::drag && (p-down).size() > 4) {
             const auto w = pressed.window.lock();
             pressed = {};
             lastClick.reset();
             if (!info.cancelled && !g_pSessionLockManager->isSessionLocked() && eligible(w) &&
-                bambu(w) && Desktop::focusState()->window() == w && !w->backend().traits().hasModalChild &&
+                (bambu(w) || steam(w)) && Desktop::focusState()->window() == w && !w->backend().traits().hasModalChild &&
                 !g_layoutManager->dragController()->target() && w->layoutTarget() && w->layoutTarget()->space())
-                g_layoutManager->dragController()->dragBegin(w->layoutTarget(), MBIND_MOVE);
+                beginMove(w, p);
             return;
         }
         auto next = info.cancelled ? Selection{} : at(p);
-        if (const auto w = next.window.lock(); w && bambu(w)) next = {};
+        if (const auto w = next.window.lock(); w && (bambu(w) || steam(w))) next = {};
         const auto old = hovered.window.lock(), w = next.window.lock();
         if (w == old && hovered.button == next.button) return;
         hovered = next;

@@ -127,6 +127,8 @@ def main(d):
         if cmd == "pixel-shift":
             feature = "oled.screen"
             d.check(args.key in (None, "on", "off", "status"), "Expected on, off or status")
+        if feature == "apps.folio.path" and old.get("folioSource"):
+            raise ValueError("Folio launcher managed by Desk. Check apps.folio.path and apps.folio.newText.background.")
         if feature not in ("apps.chatgpt.controls", "apps.bambu.controls") and old.get("config", {}).get("features", {}).get(feature, {}).get("enabled"):
             if cmd == "pixel-shift" and args.key in (None, "status"):
                 return show(args, {"managed": feature, "runtime": d.shift_runtime()})

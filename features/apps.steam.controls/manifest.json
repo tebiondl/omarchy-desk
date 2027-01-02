@@ -1,0 +1,15 @@
+{
+  "id": "apps.steam.controls",
+  "version": 1,
+  "name": {
+    "en": "Steam window controls",
+    "es": "Controles de ventana de Steam"
+  },
+  "engine": "native",
+  "requires": ["windows.floating", "windows.titles"],
+  "settings": {
+    "buttons": {"type": "boolean", "default": true},
+    "drag": {"type": "boolean", "default": true},
+    "uiScale": {"type": "number", "minimum": 1, "maximum": 3, "default": 1}
+  }
+}

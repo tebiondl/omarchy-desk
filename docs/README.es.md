@@ -2,7 +2,7 @@
 
 **La forma de trabajar que conoces de Windows, con la libertad de Linux.**
 
-[English](../README.md) · [Las 29 funciones](features.es.md) · [Compatibilidad de apps](apps.md) · [Agentes](../AGENTS.md) · [Versiones](https://github.com/tebiondl/omarchy-desk/releases)
+[English](../README.md) · [Todas las funciones](features.es.md) · [Compatibilidad de apps](apps.md) · [Agentes](../AGENTS.md) · [Versiones](https://github.com/tebiondl/omarchy-desk/releases)
 
 Ajusta una ventana arrastrándola a un borde, minimízala desde la barra de tareas o abre otra carpeta en una pestaña. Conserva el mosaico en los escritorios donde lo uses. Si solo te interesa la bandeja, puedes instalarla por separado.
 
@@ -55,6 +55,8 @@ También puedes hacerlo directamente.
 
 La bandeja muestra las aplicaciones con icono activo y visible. Haz clic derecho en la flecha para abrir sus ajustes. Si no cabe el menú lateral, Desk intenta el otro lado y después sustituye la lista.
 
+Si Proton VPN u otra aplicación pierde su icono al reiniciar la barra, ejecuta `./desk set tray.apps.recoverIcons true` con la bandeja activada. Esta [comprobación al inicio](../tray/README.md) requiere `python-dbus`. Usa `false` para desactivarla.
+
 | Izquierda | Derecha | Sustituir |
 | --- | --- | --- |
 | ![Izquierda](images/left.png) | ![Derecha](images/right.png) | ![Sustituir](images/replace.png) |
@@ -80,6 +82,20 @@ Sustituye la clase del ejemplo por una de `tabs list` respetando mayúsculas. El
 Arrastra una pestaña en horizontal para reordenarla o más de 20 píxeles lógicos fuera de la barra para separarla. Suéltala sobre otra barra de su misma clase para unirlas. Cada grupo tiene un botón de tareas. Para retirarla usa `./desk tabs remove org.example.Editor`.
 
 **Compatibilidad de aplicaciones** · Folio admite pestañas y abrir una terminal desde la ruta. ChatGPT permite ocultar el título adicional y gestionar sus botones. Bambu Studio separa controles, etiquetas y escala. Los navegadores pueden recibir enlaces directamente. [Fichas, límites y variantes](apps.md).
+
+Ejecuta `./desk apply --enable apps.folio.newText --set apps.folio.newText.background=true` y vuelve a abrir Folio. Haz clic derecho sobre una carpeta o en un espacio vacío dentro de ella y elige **Crear documento de texto (.txt)**.
+
+Si ocultas la barra de título adicional de Steam, los [controles de Steam](apps.md#steam) permiten arrastrar desde el hueco central superior, maximizar con doble clic y usar los tres botones de la esquina.
+
+## Recordar el tamaño de las ventanas
+
+En un escritorio flotante, arrastra el borde exterior o una esquina de una ventana sin maximizar. También puedes mantener **Super** y arrastrar con el botón derecho desde el interior. Con este ajuste, cada aplicación recuerda el último tamaño manual y si se cerró maximizada.
+
+```sh
+./desk apply --enable windows.resize --enable windows.memory --set windows.memory.manualSize=true --set windows.memory.position=false --set windows.memory.maximized=true --set windows.memory.size=true
+```
+
+Si la ventana principal se abre maximizada, restáurala para recuperar su tamaño. Con `./desk set windows.memory.manualSize false` vuelves a guardar el tamaño al cerrar. [Detalles y excepciones](desktop.md#windows)
 
 ## Uso y personalización
 

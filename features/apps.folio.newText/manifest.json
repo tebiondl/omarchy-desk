@@ -1,0 +1,16 @@
+{
+  "id": "apps.folio.newText",
+  "version": 1,
+  "name": {
+    "en": "Create a text document in a folder",
+    "es": "Crear un documento de texto en una carpeta"
+  },
+  "engine": "folio",
+  "requires": [],
+  "settings": {
+    "background": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

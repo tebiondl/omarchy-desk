@@ -43,6 +43,14 @@ Perfiles · opcional · Motor · native
 | --- | --- | --- |
 | `buttons` | `true` | boolean |
 
+## Crear un documento de texto en una carpeta · `apps.folio.newText`
+
+Perfiles · opcional · Motor · folio
+
+| Ajuste | Inicial | Valores |
+| --- | --- | --- |
+| `background` | `false` | boolean |
+
 ## Barra de rutas de Folio · `apps.folio.path`
 
 Perfiles · opcional · Motor · folio
@@ -56,6 +64,18 @@ Perfiles · opcional · Motor · folio
 ## Pestañas de carpetas · `apps.folio.tabs`
 
 Perfiles · classic · Motor · native
+
+## Controles de ventana de Steam · `apps.steam.controls`
+
+Perfiles · opcional · Motor · native
+
+Requiere windows.floating, windows.titles
+
+| Ajuste | Inicial | Valores |
+| --- | --- | --- |
+| `buttons` | `true` | boolean |
+| `drag` | `true` | boolean |
+| `uiScale` | `1` | number 1–3 |
 
 ## Pestañas de terminal · `apps.terminal.tabs`
 
@@ -184,6 +204,7 @@ Perfiles · windows · Motor · tray
 | `primaryClick` | `"menu"` | menu, activate |
 | `closeAfterAction` | `true` | boolean |
 | `includeWidgets` | `true` | boolean |
+| `recoverIcons` | `false` | boolean |
 
 ## Escritorios flotantes · `windows.floating`
 
@@ -224,6 +245,7 @@ Perfiles · windows, classic · Motor · lua
 | --- | --- | --- |
 | `position` | `true` | boolean |
 | `size` | `true` | boolean |
+| `manualSize` | `false` | boolean |
 | `maximized` | `true` | boolean |
 
 ## Bordes de redimensionado · `windows.resize`

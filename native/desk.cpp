@@ -139,7 +139,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         throw std::runtime_error("Failed to register hl.plugin.desk.snap");
     if (DESK_TABS) desk::tabs::start(handle);
     if (DESK_STACK) desk::stacking::start(handle);
-    if (DESK_CHAT || DESK_BAMBU || DESK_BAMBU_DRAG) desk::caption::start();
+    if (DESK_CHAT || DESK_BAMBU || DESK_BAMBU_DRAG || DESK_STEAM || DESK_STEAM_DRAG) desk::caption::start(handle);
     if (DESK_DRAG) {
         auto& events = g_layoutManager->dragController()->m_events;
         motion = events.motion.listen([] {

@@ -11,6 +11,55 @@
 #include <QWindow>
 
 class PathCommand final : public QObject {
+    // Folio only asks plugins for actions on selected items. Reuse the same
+    // action on empty space, with the clicked column's folder as its target.
+    static void enableNewText(QObject *owner) {
+        auto *root = owner ? qmlContext(owner) : nullptr;
+        auto *loader = root ? root->findObjectRecursively("fileMenuLoader") : nullptr;
+        if (!loader || !qmlContext(loader) || loader->property("_deskNewText").toBool())
+            return;
+        auto *context = qmlContext(loader);
+        QQmlComponent component(context->engine());
+        component.setData(R"qml(
+            import QtQuick
+            Connections {
+                target: fileMenuLoader
+                function attach() {
+                    const popup = fileMenuLoader.item
+                    for (let i = 0; i < popup.count; ++i) {
+                        if (popup.itemAt(i)?.keys !== "Ctrl+Shift+N")
+                            continue
+                        const type = Qt.createComponent("qrc:/FolioUI/FolioMenuItem.qml")
+                        if (type.status !== Component.Ready)
+                            return
+                        const entry = type.createObject(popup, {shown: false})
+                        if (!entry)
+                            return
+                        popup.insertItem(i + 1, entry)
+                        popup.aboutToShow.connect(function() {
+                            const blank = !popup.forItem && !popup.trashView && popup.folder.startsWith("/")
+                            const action = blank && plugins.actionsFor([popup.folder]).find(
+                                a => a.plugin === "desk-new-text" && a.id === "new-text")
+                            entry.text = action ? action.label : ""
+                            entry.shown = !!action
+                        })
+                        entry.triggered.connect(function() {
+                            if (entry.shown)
+                                backend.perform("desk-new-text", "new-text", [popup.folder])
+                        })
+                        return
+                    }
+                }
+                function onLoaded() { attach() }
+                Component.onCompleted: if (fileMenuLoader.item) attach()
+            }
+        )qml", QUrl());
+        if (auto *connection = component.create(context)) {
+            connection->setParent(loader);
+            loader->setProperty("_deskNewText", true);
+        }
+    }
+
     // The main window and a later split pane have separate QML contexts.
     static void enablePathClicks(QObject *owner) {
         if (!owner || owner->property("_deskPathClicks").toBool())
@@ -47,9 +96,16 @@ public:
         if (prefs.open(QIODevice::ReadOnly))
             settings = QJsonDocument::fromJson(prefs.readAll()).object();
         connect(qGuiApp, &QGuiApplication::focusObjectChanged, this, [this](QObject *field) {
-            if (auto *window = qGuiApp->focusWindow(); settings.value("blankClick").toBool(true) && window && window->property("activePane").isValid()) {
-                enablePathClicks(window);
-                enablePathClicks(window->property("rightPane").value<QObject *>());
+            if (auto *window = qGuiApp->focusWindow(); window && window->property("activePane").isValid()) {
+                auto *right = window->property("rightPane").value<QObject *>();
+                if (settings.value("blankClick").toBool(true)) {
+                    enablePathClicks(window);
+                    enablePathClicks(right);
+                }
+                if (settings.value("newText").toBool()) {
+                    enableNewText(window);
+                    enableNewText(right);
+                }
             }
             auto *context = field ? qmlContext(field) : nullptr;
             if (settings.value("terminal").toBool(true) && context && context->objectForName("pathField") == field)
