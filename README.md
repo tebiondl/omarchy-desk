@@ -10,14 +10,14 @@ Drag a window to an edge, click its taskbar button to minimize it, or open a sec
 
 *Isolated demo with test tray icons. Desk is an independent community project for Omarchy.*
 
-**0.2.0-beta.1** · Tested on ARM64 with Omarchy 4.6.3, Hyprland 0.57.2, Quickshell 0.3.2 and Folio 0.8.7. Some features run C++ inside Hyprland. Save your work and try a separate login first. Other architectures, multiple monitors and live thumbnail capture still need testing. See [known limits and recovery](docs/recovery.md).
+**0.2.0-beta.2** · Tested on ARM64 with Omarchy 4.6.3, Hyprland 0.57.2, Quickshell 0.3.2 and Folio 0.8.7. Some features run C++ inside Hyprland. Save your work and try a separate login first. Other architectures, multiple monitors and live thumbnail capture still need testing. See [known limits and recovery](docs/recovery.md).
 
 ## Get started
 
 Use your normal desktop account with Omarchy's Lua configuration and standard XDG directories. You need Git and Python 3.10+. For the Windows profile, also install Bash, jq, patch, GCC with C++23, pkg-config, matching Hyprland headers, Lua and luac, PangoCairo, Quickshell and Omarchy's plugin tools. The installer uses local sources and never runs sudo.
 
 ```sh
-git clone --branch v0.2.0-beta.1 https://github.com/tebiondl/omarchy-desk.git
+git clone --branch v0.2.0-beta.2 https://github.com/tebiondl/omarchy-desk.git
 cd omarchy-desk
 ./desk setup
 ```

@@ -10,14 +10,14 @@ Ajusta una ventana arrastrándola a un borde, minimízala desde la barra de tare
 
 *Demostración en Hyprland con iconos de prueba. Proyecto comunitario independiente de Omarchy.*
 
-**0.2.0-beta.1** · Probada en ARM64 con Omarchy 4.6.3, Hyprland 0.57.2, Quickshell 0.3.2 y Folio 0.8.7. Algunas funciones ejecutan C++ dentro de Hyprland. Guarda el trabajo y prueba primero en una sesión aparte. Faltan pruebas con otras arquitecturas, varios monitores y miniaturas en vivo.
+**0.2.0-beta.2** · Probada en ARM64 con Omarchy 4.6.3, Hyprland 0.57.2, Quickshell 0.3.2 y Folio 0.8.7. Algunas funciones ejecutan C++ dentro de Hyprland. Guarda el trabajo y prueba primero en una sesión aparte. Faltan pruebas con otras arquitecturas, varios monitores y miniaturas en vivo.
 
 ## Empezar
 
 Usa tu cuenta de escritorio, la configuración Lua de Omarchy y las rutas XDG estándar. Necesitas Git y Python 3.10 o posterior. El perfil Windows también necesita Bash, jq, patch, GCC con C++23, pkg-config, cabeceras de tu versión de Hyprland, Lua con luac, PangoCairo, Quickshell y las herramientas de plugins de Omarchy. El instalador trabaja con la copia local y no usa sudo.
 
 ```sh
-git clone --branch v0.2.0-beta.1 https://github.com/tebiondl/omarchy-desk.git
+git clone --branch v0.2.0-beta.2 https://github.com/tebiondl/omarchy-desk.git
 cd omarchy-desk
 ./desk setup
 ```

@@ -165,7 +165,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             });
         });
     }
-    return {"omarchy-desk", "Omarchy Desk window controls", "Omarchy Desk contributors", "0.2.0-beta.1"};
+    return {"omarchy-desk", "Omarchy Desk window controls", "Omarchy Desk contributors", "0.2.0-beta.2"};
 }
 APICALL EXPORT void PLUGIN_EXIT() {
     desk::caption::stop();
